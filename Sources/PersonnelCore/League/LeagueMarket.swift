@@ -158,6 +158,19 @@ public struct LeagueMarket: Codable, Equatable {
         }
     }
 
+    /// The period an unsigned veteran's ask has reached when training camp opens.
+    static let campStage = springMarketRounds + 2
+    /// Backup pay: what an experienced veteran takes for a depth seat, the NFL veteran minimum. For four to six accrued
+    /// seasons it is about 1.4 times the league minimum ($1.17M against $840K in 2025). A veteran still unsigned in camp
+    /// lowers his ask to it before the last camp recruitment round, and in season on to the minimum salary (#410, #197).
+    static let backupPay = minimumSalary * 7 / 5
+
+    /// How far through camp a veteran unsigned since camp opened has lowered his ask toward backup pay: an even step
+    /// after each exhibition, reaching it after the next to last one, so the final camp recruitment round can fund him.
+    static func campAskFall(exhibitionsPlayed: Int) -> Double {
+        min(1, Double(max(0, exhibitionsPlayed)) / Double(max(1, MedicalCalendar.exhibitions - 1)))
+    }
+
     /// The share of his own estimate an agent asks for after `stage` periods without a contract.
     static func askShare(stage: Int) -> Double {
         0.91 - Double(min(stage, seasonOpeningStage)) * 0.07
@@ -166,13 +179,18 @@ public struct LeagueMarket: Codable, Equatable {
     func acceptanceTarget(for value: Valuation) -> Double {
         let unsigned = phase == .season ? value.seasonAsk : nil
         let stage = max(askStage, unsigned?.round ?? 0)
-        let target = Double(value.estimate) * Self.askShare(stage: stage)
+        var target = Double(value.estimate) * Self.askShare(stage: stage)
+        let backup = Double(Self.backupPay)
+        // In camp the ask falls in even dollar steps from the camp ask to backup pay, never rising to it (#410).
+        if phase == .camp, let fall = value.campAskFall, target > backup { target -= (target - backup) * fall }
+        // Camp ends with every unsigned veteran at backup pay at most.
+        if let unsigned, unsigned.round >= Self.campStage { target = min(target, backup) }
         let minimum = Double(Self.minimumSalary)
         guard let unsigned, target > minimum else { return target }
         // A veteran unsigned since spring opens the season where the spring rounds, draft and camp left his ask. A player
-        // released at camp keeps his camp ask, and one released in season his fresh ask. Each lowers it by the same amount
-        // every week from that start, so the minimum salary meets it by the final regular-season week (#197). Each spring
-        // starts a fresh ask.
+        // released at camp keeps where camp left his ask, and one released in season his fresh ask. Each lowers it by the
+        // same amount every week from that start, so the minimum salary meets it by the final regular-season week (#197).
+        // Each spring starts a fresh ask.
         let span = max(1, Self.finalRegularWeek - unsigned.fromWeek)
         let elapsed = Double(min(max(0, unsigned.week - unsigned.fromWeek), span)) / Double(span)
         return target - (target - minimum) * elapsed
@@ -301,20 +319,23 @@ public struct LeagueMarket: Codable, Equatable {
         capRollover = CapRollover(fromYear: year, clubAmounts: unused)
     }
 
-    public func committed(_ club: GameClub, year: Int = 0) -> Int {
+    /// `everyContract` counts each camp contract in full, for arithmetic that removes players one at a time.
+    public func committed(_ club: GameClub, year: Int = 0, everyContract: Bool = false) -> Int {
         let charges = dead[club.id] ?? []
         let deadCap = charges.indices.contains(year) ? charges[year] : 0
         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
         let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
         let activeEarned = year == 0 ? (activePayroll?.total(for: club.id) ?? 0) : 0
-        return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
-            + (club.players + retained).reduce(0) { sum, p in
+        func number(_ p: Athlete) -> Int {
             let term = contracts[p.id]?.salaries ?? []
-            if term.indices.contains(year) { return sum + term[year] }
+            if term.indices.contains(year) { return term[year] }
             let extensionYear = year - term.count
             let later = extensions[p.id]?.salaries ?? []
-            return sum + (later.indices.contains(extensionYear) ? later[extensionYear] : 0)
+            return later.indices.contains(extensionYear) ? later[extensionYear] : 0
         }
+        let active = club.players.map(number)
+        return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
+            + (everyContract ? active.reduce(0, +) : campCapNumbers(active)) + retained.reduce(0) { $0 + number($1) }
     }
 
     func expiringPlayers(on team: GameClub) -> [Athlete] {
@@ -447,6 +468,15 @@ public struct LeagueMarket: Codable, Equatable {
         dead[club] = amounts
     }
 
+    /// A retirement leaves only the signing bonus the club has not yet charged, on the contract and on any agreed
+    /// extension, and all of it comes due this league year. Unpaid salary is never owed, guaranteed or not (#567).
+    mutating func chargeRetirement(_ deal: Deal?, agreed: Deal?, club: Int) {
+        let bonus = (deal?.remainingProration ?? 0) + (agreed?.remainingProration ?? 0)
+        guard bonus > 0 else { return }
+        if dead[club]?.isEmpty != false { dead[club] = [0] }
+        dead[club]?[0] += bonus
+    }
+
     /// After the spring market a released player's ask starts from where it stood when he left: the camp ask for a camp
     /// cut, which falls from week one, or the fresh in-season ask, which falls from the week of his release.
     mutating func noteRelease(_ id: Int) {
@@ -463,6 +493,39 @@ public struct LeagueMarket: Codable, Equatable {
         offseasonDepartures?.playersByClub[club, default: []].insert(id)
     }
 
+    func checkActiveRelease(_ player: Int, from club: GameClub, capCheckedWithTrade: Bool = false,
+                            availableRoom: Int? = nil) throws {
+        guard contracts[player] != nil else { throw DealError.notEligible }
+        guard [.season,.retention,.freeAgency,.camp].contains(phase) else { throw DealError.wrongPhase }
+        guard phase != .season || club.players.count > 22 else { throw DealError.notEligible }
+        if !capCheckedWithTrade {
+            let savings = releaseSavings(for: player)
+            if savings < 0 && (availableRoom ?? capRoom(for: club)) + savings < 0 { throw DealError.overCap }
+        }
+    }
+
+    func activeReleaseIndex(_ player: Int, from club: GameClub, capCheckedWithTrade: Bool = false) throws -> Int {
+        guard let index = club.players.firstIndex(where: { $0.id == player }) else { throw DealError.notEligible }
+        try checkActiveRelease(player, from: club, capCheckedWithTrade: capCheckedWithTrade)
+        return index
+    }
+
+    /// Apply only the contract and cap changes shared by a posted release and its quote.
+    @discardableResult
+    mutating func closeReleasedContract(for player: Int, from club: Int) -> (contract: Deal?, extensionDeal: Deal?) {
+        let contract = contracts.removeValue(forKey: player)
+        let agreed = extensions.removeValue(forKey: player)
+        accelerateBonus(for: player, from: club)
+        rights[player] = nil
+        if let contract { chargeRelease(contract, club: club) }
+        if let agreed { chargeRelease(agreed, club: club, offset: contract?.years ?? 0) }
+        return (contract, agreed)
+    }
+
+    static func releaseRequiresWaivers(_ athlete: Athlete, contract: Deal) -> Bool {
+        athlete.age <= 25 && contract.years > 0
+    }
+
     mutating func recordRelease(_ player: Athlete, from club: GameClub) {
         recordActiveDeparture(player.id, from: club.id)
         unsignedSpringMarket?.players.remove(player.id)
@@ -471,13 +534,8 @@ public struct LeagueMarket: Codable, Equatable {
         noteCompensatoryRelease(player.id, from: club.id)
         let owed = releaseCharges(for: player.id).reduce(0, +)
             + (bonusProration?[player.id].map { $0.club == club.id ? $0.remaining : 0 } ?? 0)
-        let contract = contracts.removeValue(forKey: player.id)
-        let agreed = extensions.removeValue(forKey: player.id)
-        accelerateBonus(for: player.id, from: club.id)
-        rights[player.id] = nil
-        if let contract { chargeRelease(contract, club: club.id) }
-        if let agreed { chargeRelease(agreed, club: club.id, offset: contract?.years ?? 0) }
-        if let contract, player.age <= 25, contract.years > 0 {
+        let (contract, agreed) = closeReleasedContract(for: player.id, from: club.id)
+        if let contract, Self.releaseRequiresWaivers(player, contract: contract) {
             if reserves == nil { reserves = ReserveLists() }
             reserves?.waivers.append(WaiverPlayer(athlete: player, formerClub: club.id, contract: contract, agreedExtension: agreed, claims: []))
         } else { freeAgents.append(player) }
@@ -592,6 +650,8 @@ public extension Career {
         if draft?.board.first?.publicRank == nil { draft?.rankPublicBoard() }
         if staffOffice == nil {
             staffOffice = StaffOffice(clubs: clubs, offices: offices, random: &random)
+            let season = year, seed = leagueSeed
+            staffOffice?.fileAges(year: season, leagueSeed: seed)
             for id in clubs.indices { refreshScheme(id) }
         }
         if pickRights == nil {
@@ -629,15 +689,15 @@ public extension Career {
         }
     }
 
+    /// The rival shortlist uses the club's bid figures without preparing an offer report.
+    internal func rivalExtensionValuation(of player: Athlete, for club: Int, ledger: LeagueMarket) -> Valuation {
+        let roster = contractRoster(for: club, releasing: nil, extensionMarket: ledger, playerID: player.id)
+        return contractAssessment(of: player, on: roster, extensionMarket: ledger, scout: club, includesReport: false)
+    }
+
     func evaluation(of p: Athlete, for club: Int, releasing: Int? = nil, extensionMarket: LeagueMarket? = nil,
                     workload: Double? = nil) -> Valuation {
         contractAssessment(of: p, for: club, releasing: releasing, extensionMarket: extensionMarket, scout: club, workload: workload)
-    }
-
-    /// The rival club's own price feeds its bid, while the agent still gets the full offer assessment.
-    internal func springClubValuation(of player: Athlete, for club: Int, workload: Double? = nil) -> Valuation {
-        contractAssessment(of: player, for: club, releasing: nil, extensionMarket: nil, scout: club,
-                           workload: workload, includesReport: false)
     }
 
     /// The agent's price of this job uses public film, signed comparables and actual roster competition.
@@ -647,15 +707,21 @@ public extension Career {
 
     /// Reuse the club's opening-day roster while pricing the current pool of draft alternatives.
     internal func draftVeteranPrices(for club: Int) -> (Athlete) -> Int {
+        let quote = numericalClubValuations(for: club)
+        return { quote($0, nil).estimate }
+    }
+
+    /// A club's roster and peer reads stay fixed while it prices a pool of players.
+    internal func numericalClubValuations(for club: Int) -> (Athlete, Double?) -> Valuation {
         let roster = contractRoster(for: club, releasing: nil, extensionMarket: nil, playerID: nil)
         let depth = Dictionary(grouping: roster.team.players, by: \.position)
         let grades = roster.team.players.reduce(into: [Int: Int]()) { grades, player in
             grades[player.id] = staffGrade(of: player, for: club)
         }
-        return { player in
+        return { player, workload in
             contractAssessment(of: player, on: roster, extensionMarket: nil, scout: club,
-                               projectedDepth: depth[player.position] ?? [], includesReport: false,
-                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) }).estimate
+                               workload: workload, projectedDepth: depth[player.position] ?? [], includesReport: false,
+                               depthRead: { grades[$0.id] ?? staffGrade(of: $0, for: club) })
         }
     }
 
@@ -666,10 +732,9 @@ public extension Career {
     }
 
     private func contractAssessment(of player: Athlete, for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, scout: Int?,
-                                    workload: Double? = nil, includesReport: Bool = true) -> Valuation {
+                                    workload: Double? = nil) -> Valuation {
         let roster = contractRoster(for: club, releasing: releasing, extensionMarket: extensionMarket, playerID: player.id)
-        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout,
-                                  workload: workload, includesReport: includesReport)
+        return contractAssessment(of: player, on: roster, extensionMarket: extensionMarket, scout: scout, workload: workload)
     }
 
     private func contractRoster(for club: Int, releasing: Int?, extensionMarket: LeagueMarket?, playerID: Int?) -> ContractRoster {
@@ -715,13 +780,14 @@ public extension Career {
         let running = hasDesignedRuns ? QuarterbackRunContext(passer: atStart, club: team, film: recentContractFilm) : nil
         let value = Evaluation.value(atStart, to: team, line: evidence, cap: market?.cap ?? LeagueMarket.standardCap,
                                      projectedDepth: projectedDepth, priorSeasons: priorFilm,
-                                     lastFullSeason: lastFullSeason, weeksRemaining: weeks,
+                                     includesEvidence: includesReport, lastFullSeason: lastFullSeason, weeksRemaining: weeks,
                                      quarterbackRuns: running, assessedGrade: read.grade,
                                      depthObserver: scout ?? Evaluation.independentObserver, workload: workload,
                                      skillRead: read.skills,
                                      outlookClub: includesReport && [.wr, .te].contains(p.position) ? passingView(of: team, for: scout) : nil,
                                      includesReceivingOutlook: includesReport,
-                                     depthRead: depthRead ?? { overallRead(of: $0, by: scout) })
+                                     depthRead: depthRead ?? { overallRead(of: $0, by: scout) },
+                                     filmBaseline: filmBaseline(for: p.position))
         if let m = market, extensionMarket == nil, isFirstRookieContract(p, market: m),
            let offer = RookieScale.undraftedOffer(for: value) {
             return Valuation(estimate: offer.originalAnnual, projectedGrade: value.projectedGrade,
@@ -767,14 +833,18 @@ public extension Career {
         let extra = job?.annual(cap: market?.cap ?? LeagueMarket.standardCap, durability: durability) ?? 0
         if includesReport, extra > 0, let job { notes += " Projected return job · " + job.label + "." }
         let estimate = (reference?.pay ?? asking) + extra
-        return Valuation(estimate: estimate, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
-                         fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
-                         unsignedSpringRound: springRound, seasonAsk: seasonAsk,
-                         returnJob: extra > 0 ? job : nil,
-                         provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
-                            && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
-                         situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate,
-                                                                       expectedRole: value.expectedRole) : nil)
+        var priced = Valuation(estimate: estimate, projectedGrade: value.projectedGrade, expectedRole: value.expectedRole,
+                               fit: value.fit, evidence: notes, earlierFilmYear: value.earlierFilmYear, receiving: value.receiving,
+                               unsignedSpringRound: springRound, seasonAsk: seasonAsk,
+                               returnJob: extra > 0 ? job : nil,
+                               provingYear: unsigned ? seasonAsk != nil : extensionMarket == nil && market?.contracts[p.id] == nil
+                                  && market?.phase.preparesNextSeason == true && (market?.askStage ?? 0) >= 2,
+                               situation: includesReport ? contractSituation(of: p, club: team.id, estimate: estimate,
+                                                                             expectedRole: value.expectedRole) : nil)
+        if market?.phase == .camp, extensionMarket == nil, market?.contracts[p.id] == nil {
+            priced.campAskFall = LeagueMarket.campAskFall(exhibitionsPlayed: completedPreseasonGames)
+        }
+        return priced
     }
 
     mutating func release(_ playerID: Int) throws {
@@ -783,14 +853,8 @@ public extension Career {
     }
 
     internal mutating func release(_ playerID: Int, from id: Int, capCheckedWithTrade: Bool = false) throws {
-        guard var m = market, let i = clubs[id].players.firstIndex(where: { $0.id == playerID }),
-              m.contracts[playerID] != nil else { throw DealError.notEligible }
-        guard [.season,.retention,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
-        guard m.phase != .season || clubs[id].players.count > 22 else { throw DealError.notEligible }
-        if !capCheckedWithTrade {
-            let savings = m.releaseSavings(for: playerID)
-            if savings < 0 && m.capRoom(for: clubs[id]) + savings < 0 { throw DealError.overCap }
-        }
+        guard var m = market else { throw DealError.notEligible }
+        let i = try m.activeReleaseIndex(playerID, from: clubs[id], capCheckedWithTrade: capCheckedWithTrade)
         let player = clubs[id].players.remove(at: i)
         clubs[id].vacateReturns(playerID)
         m.recordRelease(player, from: clubs[id])
@@ -1006,6 +1070,7 @@ public extension Career {
         var answers: [Int: OfferAnswer] = [:]
         var signed = Set<Int>(), userFilled = Set<Position>()
         repeat {
+            try RivalOfferForecast.checkCancellation()
             var bids = Dictionary(grouping: userOffers, by: \.playerID)
             var pursuers: [Int: [(search: Int, after: LostMarketBid?)]] = [:]
             // A spring club's offers in one pass settle against the same room. It sends its preferred offer first,
@@ -1328,7 +1393,10 @@ public extension Career {
             m.contracts[p.id] = winner.deal
             if m.phase == .season { m.payPostseasonSigning(p.id, club: winner.clubID, week: week) }
             m.counters?[p.id] = nil
-            if (freeAgency || winner.releasing != nil) && winner.clubID != user {
+            // A rival's staff slots every spring and in-season signing by its read. One who fills an open roster
+            // spot is placed like one who replaces a released player, or he would sit behind the man he was signed
+            // to play ahead of (#570).
+            if (freeAgency || m.phase == .season || winner.releasing != nil) && winner.clubID != user {
                 let depth = clubs[winner.clubID].depth(at: p.position)
                 if let place = staffNewcomerRank(for: p, among: depth.dropLast(), club: winner.clubID) {
                     clubs[winner.clubID].move(p.id, to: place)

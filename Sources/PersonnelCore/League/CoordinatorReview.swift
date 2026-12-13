@@ -116,10 +116,11 @@ extension Career {
 
     /// The candidate the club would hire over its sitting coordinator, if one beats him on the full evaluation.
     /// The sitting coordinator's installed system counts for him.
-    func reviewReplacement(for coach: StaffMember, at club: Int, in office: StaffOffice, shortfall: Double = 0) -> Int? {
+    func reviewReplacement(for coach: StaffMember, at club: Int, in office: StaffOffice, shortfall: Double = 0,
+                           lastSeasonUnitSnaps: Int? = nil) -> Int? {
         let role = coach.role
         let room = office.budgets[club] - office.payroll(at: club) + coach.salary(as: role)
-        let work = returningSystemWork(for: role, at: club)
+        let work = returningSystemWork(for: role, at: club, lastSeasonUnitSnaps: lastSeasonUnitSnaps)
         guard let best = bestCoordinator(for: role, at: club, room: room, in: office, systemWork: work),
               best.value > coordinatorValue(coach, as: role, at: club, office: office, systemWork: work)
                 - CoordinatorReview.resultsCredit * shortfall else { return nil }
@@ -132,6 +133,7 @@ extension Career {
         guard let finish = history.last else { return [] }
         let people = currentPersonnel()
         var film: [StaffRole: [Int: [(player: Athlete, club: Int, snaps: Double)]]] = [.offense: [:], .defense: [:]]
+        var unitSnaps: [Int: [StaffRole: Int]]?
         var changed: Set<Int> = []
         for club in Standings.ranked(finish.standings).reversed().map(\.id) where club != userClub {
             guard let head = front.staffs[club].first(where: { $0.role == .head }) else { continue }
@@ -145,8 +147,11 @@ extension Career {
                 else { continue }
                 let record = headCalls ? [] : unitRecord(coach, at: club, office: front, people: people, film: &film[role]!)
                 let shortfall = CoordinatorReview.shortfall(record)
-                guard newHeads.contains(club) || CoordinatorReview.shopsTheJob(record),
-                      let pick = reviewReplacement(for: coach, at: club, in: front, shortfall: shortfall),
+                guard newHeads.contains(club) || CoordinatorReview.shopsTheJob(record) else { continue }
+                if unitSnaps == nil { unitSnaps = coordinatorSeasonSnaps(in: finish.year) }
+                let snaps = unitSnaps?[club]?[role] ?? 0
+                guard let pick = reviewReplacement(for: coach, at: club, in: front, shortfall: shortfall,
+                                                   lastSeasonUnitSnaps: snaps),
                       let change = front.appointment(.available(pick, as: role), at: club, year: year),
                       change.blockedClub == nil else { continue }
                 front = change.office

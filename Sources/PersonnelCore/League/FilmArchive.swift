@@ -176,7 +176,26 @@ private enum Matchup: Hashable {
     }
 }
 
+struct SeasonArchiveLinks {
+    var films: [Int: FilmEntry] = [:]
+    var boxes: [Int: PlayoffGameBook] = [:]
+}
+
 public extension Career {
+    /// Read the same last entries as the individual fixture lookups without opening the archived pages.
+    internal func seasonArchiveLinks(for fixtures: Set<Int>? = nil, while needsMore: () -> Bool) -> SeasonArchiveLinks? {
+        var links = SeasonArchiveLinks()
+        for film in filmArchive ?? [] {
+            guard needsMore() else { return nil }
+            if film.year == year, fixtures?.contains(film.fixture) != false { links.films[film.fixture] = film }
+        }
+        for box in otherPlayoffBooks ?? [] {
+            guard needsMore() else { return nil }
+            if box.year == year, fixtures?.contains(box.fixture) != false { links.boxes[box.fixture] = box }
+        }
+        return needsMore() ? links : nil
+    }
+
     /// The film room starts with the hiring club's games. Other inherited boxes remain available from player logs.
     var clubFilmArchive: [FilmEntry] {
         let beforeHiring = Set(history.filter { $0.beforeFirstAppointment == true }.map(\.year))
@@ -198,6 +217,20 @@ public extension Career {
 
     func archivedGame(for fixture: Fixture) -> FilmEntry? {
         filmArchive?.last { $0.year == year && $0.fixture == fixture.id }
+    }
+
+    /// Read the latest current-season film header for each requested fixture in one traversal.
+    func archivedGames(for fixtures: [Fixture]) -> [Int: FilmEntry] {
+        guard let filmArchive, !fixtures.isEmpty else { return [:] }
+        var remaining = Set(fixtures.lazy.map(\.id))
+        var selected: [Int: FilmEntry] = [:]
+        for index in filmArchive.indices.reversed() where filmArchive[index].year == year {
+            let fixture = filmArchive[index].fixture
+            guard remaining.remove(fixture) != nil else { continue }
+            selected[fixture] = filmArchive[index]
+            if remaining.isEmpty { break }
+        }
+        return selected
     }
 
     internal mutating func restoreLatestFinalChance() {

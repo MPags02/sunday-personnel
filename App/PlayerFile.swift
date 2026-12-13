@@ -328,7 +328,7 @@ struct OverallHistoryChart: View {
                     .frame(width: width, height: max(3, bandBottom - bandTop))
                     .position(x: width / 2, y: (bandTop + bandBottom) / 2)
             }
-            line.stroke(Color.primary, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            line.stroke(Color("PitchAccent"), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             ForEach(grades.indices, id: \.self) { index in
                 Circle().fill(index == grades.count - 1 ? Color.accentColor : Color.primary)
                     .frame(width: 9, height: 9)
@@ -355,29 +355,15 @@ struct DevelopmentDriverRow: View {
             Spacer(minLength: 8)
             Text(verbatim: driver.fact).font(.subheadline).foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.trailing)
-            Image(systemName: symbol).font(.footnote.weight(.bold)).foregroundStyle(tone).frame(width: 18)
-                .accessibilityHidden(true)
+            if driver.effect != .none {
+                SheetTag(text: driver.effect.rawValue,
+                         tone: driver.effect == .helps ? .good : driver.effect == .hurts ? .bad : .plain)
+                    .accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(driver.label), \(driver.fact), \(driver.effect.rawValue)"))
         .accessibilityIdentifier("player-driver-\(driver.label)")
-    }
-
-    private var symbol: String {
-        switch driver.effect {
-        case .helps: "arrow.up"
-        case .hurts: "arrow.down"
-        case .steady: "equal"
-        case .none: "minus"
-        }
-    }
-
-    private var tone: Color {
-        switch driver.effect {
-        case .helps: Color.accentColor
-        case .hurts: Palette.alert
-        case .steady, .none: Color.secondary
-        }
     }
 }
 

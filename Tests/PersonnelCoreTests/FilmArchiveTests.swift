@@ -54,6 +54,44 @@ final class FilmArchiveTests: XCTestCase {
         XCTAssertEqual(pick.keyPlays.filter { $0.id == stop.id }.count, 1)
     }
 
+    func testClubFilmLookupKeepsTheLatestRequestedHeaderAndItsFiledPlays() throws {
+        var career = Career(seed: 5931)
+        try career.acceptJob(career.openings[0])
+        let club = try XCTUnwrap(career.userClub)
+        let fixtures = career.regularSeason(of: club)
+        let first = fixtures[0]
+        let second = fixtures[1]
+        let missing = fixtures[2]
+        let play = PlayEvent(id: 1, quarter: 1, seconds: 120, offenseID: first.home, down: 1, toGo: 10,
+                             spot: 25, kind: .run, yards: 24)
+        var game = GameRecord(homeID: first.home, awayID: first.away)
+        game.events = [play]
+        game.homePoints = 10
+        career.fileGame(game, fixture: first)
+        game.homePoints = 17
+        career.fileGame(game, fixture: first)
+        let newest = try XCTUnwrap(career.archivedGame(for: first))
+        let filed = try FilmEntry.Filed(newest).reopen()
+        let latestIndex = try XCTUnwrap(career.filmArchive?.indices.last)
+        career.filmArchive?[latestIndex] = filed
+
+        let otherGame = GameRecord(homeID: second.home, awayID: second.away)
+        career.fileGame(otherGame, fixture: second)
+        career.year -= 1
+        game.homePoints = 24
+        career.fileGame(game, fixture: first)
+        career.year += 1
+
+        let selected = career.archivedGames(for: [first, second, first, missing])
+        XCTAssertEqual(Set(selected.keys), [first.id, second.id])
+        XCTAssertEqual(selected[first.id], career.archivedGame(for: first))
+        XCTAssertEqual(selected[second.id], career.archivedGame(for: second))
+        XCTAssertEqual(selected[first.id]?.homePoints, 17)
+        XCTAssertTrue(try XCTUnwrap(selected[first.id]).hasFiledPlays)
+        XCTAssertEqual(selected[first.id]?.keyPlays, [play])
+        XCTAssertTrue(career.archivedGames(for: []).isEmpty)
+    }
+
     func testFinalChanceRequiresALiveOneScoreOpportunityAndTheLastLosingPossession() {
         var game = GameRecord(homeID: 0, awayID: 1)
         game.homePoints = 21
@@ -148,5 +186,49 @@ final class FilmArchiveTests: XCTestCase {
         XCTAssertEqual(file.plays.map(\.id), [2, 3, 4])
         XCTAssertEqual(file.reviewPlayID, 2)
         for token in [tackle.name, rusher.name, "3 charted snaps"] { XCTAssertTrue(file.reviewNote?.contains(token) == true) }
+    }
+
+    func testSeasonArchiveLinksMatchIndividualLookupsAndStopWhenCancelled() throws {
+        var career = Career(seed: 211)
+        try career.acceptJob(career.openings[0])
+        let club = try XCTUnwrap(career.userClub)
+        let own = try XCTUnwrap(career.schedule.first { $0.includes(club) })
+        let others = career.clubs.map(\.id).filter { $0 != club }
+        let playoff = Fixture(id: 282, week: 21, home: others[0], away: others[1])
+        func fileScores(in career: inout Career, points: Int) {
+            for fixture in [own, playoff] {
+                var game = GameRecord(homeID: fixture.home, awayID: fixture.away)
+                game.homePoints = points
+                game.awayPoints = 17
+                career.fileGame(game, fixture: fixture)
+            }
+        }
+
+        fileScores(in: &career, points: 21)
+        fileScores(in: &career, points: 24)
+        career.year -= 1
+        fileScores(in: &career, points: 31)
+        career.year += 1
+
+        let full = try XCTUnwrap(career.seasonArchiveLinks(while: { true }))
+        XCTAssertEqual(full.films[own.id], career.archivedGame(for: own))
+        XCTAssertEqual(full.films[own.id]?.homePoints, 24)
+        XCTAssertEqual(full.boxes[playoff.id], career.opposingPlayoffBook(year: career.year, fixture: playoff.id))
+        XCTAssertEqual(full.boxes[playoff.id]?.homePoints, 24)
+        XCTAssertNotNil(full.films[own.id]?.gameBook)
+
+        let strip = try XCTUnwrap(career.seasonArchiveLinks(for: [own.id], while: { true }))
+        XCTAssertEqual(Set(strip.films.keys), [own.id])
+        XCTAssertTrue(strip.boxes.isEmpty)
+        let playoffStrip = try XCTUnwrap(career.seasonArchiveLinks(for: [playoff.id], while: { true }))
+        XCTAssertEqual(Set(playoffStrip.boxes.keys), [playoff.id])
+        XCTAssertTrue(playoffStrip.films.isEmpty)
+
+        var checks = 0
+        XCTAssertNil(career.seasonArchiveLinks(while: {
+            checks += 1
+            return checks < 2
+        }))
+        XCTAssertEqual(checks, 2)
     }
 }

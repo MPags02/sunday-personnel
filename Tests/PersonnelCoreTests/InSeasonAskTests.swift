@@ -2,7 +2,8 @@ import XCTest
 @testable import PersonnelCore
 
 /// #197: a player unsigned since spring, or released at camp or in season, lowers his ask through the regular season.
-/// Each spring starts a fresh ask. Since #9 and #10 the season opens where the spring rounds, draft and camp left it.
+/// Each spring starts a fresh ask. Since #9 and #10 the season opens where the spring rounds, draft and camp left it, and
+/// since #410 camp leaves it at backup pay at most.
 final class InSeasonAskTests: XCTestCase {
     /// Carry `players` unsigned out of a finished spring into week one of the next regular season.
     private func carriedIntoSeason(seed: UInt64, players pick: (Career, Int) -> [Athlete]) throws -> (game: Career, club: Int, players: [Athlete]) {
@@ -30,12 +31,14 @@ final class InSeasonAskTests: XCTestCase {
         }
     }
 
-    /// The share of his estimate a veteran unsigned since spring asks in week one.
+    /// The share of his estimate a veteran unsigned since spring asked before camp lowered it to backup pay.
     private let openingShare = LeagueMarket.askShare(stage: LeagueMarket.seasonOpeningStage)
+    private let backup = Double(LeagueMarket.backupPay)
 
+    /// His week-one ask: the opening share of his estimate, or backup pay when that is lower.
     private func ask(_ game: Career, _ player: Athlete, club: Int) -> (target: Double, floor: Double) {
         let value = game.agentEvaluation(of: player, for: club)
-        return (game.market!.acceptanceTarget(for: value), openingShare * Double(value.estimate))
+        return (game.market!.acceptanceTarget(for: value), min(openingShare * Double(value.estimate), backup))
     }
 
     func testAskFallsByEqualWeeklyStepsFromItsSeasonOpeningLevelToTheMinimumSalary() throws {
@@ -47,7 +50,9 @@ final class InSeasonAskTests: XCTestCase {
         for week in 1...22 {
             game.week = week
             let (target, floor) = ask(game, veteran, club: club)
-            XCTAssertGreaterThan(floor, 4 * 750, "the example needs an ask well above the minimum")
+            XCTAssertGreaterThan(openingShare * Double(game.agentEvaluation(of: veteran, for: club).estimate), 4 * backup,
+                                 "the example needs an ask camp lowered to backup pay")
+            XCTAssertEqual(floor, backup, accuracy: 0.001)
             let elapsed = Double(min(week - 1, 17)) / 17
             XCTAssertEqual(target, floor - (floor - 750) * elapsed, accuracy: 0.001, "week \(week)")
             targets.append(target)
@@ -63,15 +68,16 @@ final class InSeasonAskTests: XCTestCase {
         let minimum = try Deal(annual: 750, years: 1, guaranteed: 0, shape: .even).starting(in: 18, guaranteeIsCash: true)
         XCTAssertGreaterThanOrEqual(Evaluation.appeal(of: minimum, to: veteran, club: game.clubs[club], value: value),
                                     game.market!.acceptanceTarget(for: value))
-        game.week = 1
-        let opening = game.agentEvaluation(of: veteran, for: club)
-        XCTAssertLessThan(Evaluation.appeal(of: minimum, to: veteran, club: game.clubs[club], value: opening),
-                          game.market!.acceptanceTarget(for: opening))
     }
 
     func testAgentCounterToTheGMFallsAsTheSeasonGoesOn() throws {
-        var (start, club, players) = try carriedIntoSeason(seed: 6184) { [richestFreeAgent($0, $1)].compactMap { $0 } }
-        let veteran = players[0]
+        // A veteran released in week one starts from his fresh ask. One unsigned since spring already opens at backup pay.
+        var start = Career(seed: 6184)
+        let club = start.openings[0]
+        try start.acceptJob(club)
+        start.week = 1
+        start.market?.newsWeek = 1
+        let veteran = try releaseRivalVeteran(&start, user: club)
         // Keep rival bids out of this fixture so the GM can compare the agent's counters by week.
         var ledger = try XCTUnwrap(start.market)
         for rival in start.clubs where rival.id != club { ledger.dead[rival.id] = [ledger.cap] }
@@ -191,7 +197,7 @@ final class InSeasonAskTests: XCTestCase {
         XCTAssertEqual(game.market!.acceptanceTarget(for: game.agentEvaluation(of: veteran, for: club)), 750, accuracy: 0.001)
     }
 
-    func testACampCutOpensTheSeasonAtHisCampAskAndLowersItFromWeekOne() throws {
+    func testACampCutOpensTheSeasonAtBackupPayAndLowersItFromWeekOne() throws {
         var game = Career(seed: 6184)
         let club = game.openings[0]
         try game.acceptJob(club)
@@ -212,8 +218,8 @@ final class InSeasonAskTests: XCTestCase {
         for week in 1...18 {
             game.week = week
             let value = game.agentEvaluation(of: veteran, for: club)
-            let start = campAsk * Double(value.estimate)
-            XCTAssertGreaterThan(start, 4 * 750)
+            XCTAssertGreaterThan(campAsk * Double(value.estimate), 4 * 750)
+            let start = Double(LeagueMarket.backupPay)
             let target = game.market!.acceptanceTarget(for: value)
             XCTAssertEqual(target, start - (start - 750) * Double(week - 1) / 17, accuracy: 0.001, "week \(week)")
             XCTAssertLessThan(target, previous)

@@ -16,6 +16,33 @@ final class PassingTests: XCTestCase {
         (0..<count).map { Passing.resolve(matchup, seed: UInt64($0)) }
     }
 
+    func testAttachedTightEndLimitsOnlyTheWindowAdvantageAboveAStarter() {
+        var attached = matchup()
+        attached.receiver.position = .te
+        attached.primaryAlignment = .attached
+        for grade in [62.0, 75.0, 92.0] {
+            attached.receiver.skills.speed = grade
+            attached.receiver.skills.technique = grade
+            var detached = attached
+            detached.primaryAlignment = .slot
+
+            let attachedOpens = series(attached, count: 2_048).map(\.separated)
+            let detachedOpens = series(detached, count: 2_048).map(\.separated)
+            if grade <= 75 {
+                XCTAssertEqual(attachedOpens, detachedOpens)
+            } else {
+                XCTAssertLessThan(attachedOpens.filter { $0 }.count, detachedOpens.filter { $0 }.count)
+                XCTAssertFalse(zip(attachedOpens, detachedOpens).contains { $0.0 && !$0.1 })
+            }
+        }
+
+        attached.receiver.position = .wr
+        var detached = attached
+        detached.primaryAlignment = .slot
+        XCTAssertEqual(series(attached, count: 2_048).map(\.separated),
+                       series(detached, count: 2_048).map(\.separated))
+    }
+
     func testSecondRushCanCloseEscapeAndScrambleCanBeatTheFirstTenYards() throws {
         var pass = matchup()
         pass.quarterback.skills.speed = 92

@@ -915,7 +915,7 @@ private func staffPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
     }
     func entry(_ person: StaffMember, employer: String, route: StaffHireRoute? = nil, action: Choice? = nil) -> Entry {
         let preview = route.flatMap { g.previewStaffHire($0) }
-        var detail = [g.staffProfile(for: person, at: t.id), person.recordSummary]
+        var detail = [g.staffProfile(for: person, at: t.id), g.recordSummary(for: person)]
         if let preview {
             let title = preview.hire.role == person.role ? "If hired" : "If appointed head coach"
             detail += [title] + preview.summary
@@ -972,7 +972,7 @@ private func availableHeadCoachPage(_ game: Career) -> Page {
         let action = Choice("hire", "Appoint head coach", option: StaffRole.head.rawValue,
                             confirm: "Appoint \(candidate.name) as head coach for \(money(preview.hire.salary))/yr?")
         page.rows.append(Entry(key: String(candidate.id), cells: [candidate.name, candidate.role.rawValue, title, money(preview.hire.salary)],
-                               detail: (preview.summary + [candidate.recordSummary]).joined(separator: "\n"),
+                               detail: (preview.summary + [game.recordSummary(for: candidate)]).joined(separator: "\n"),
                                actions: preview.canHire ? [action] : []))
     }
     return page
@@ -1195,7 +1195,7 @@ private func draftPage(_ g: Career, _ t: GameClub, _ m: LeagueMarket) -> Page {
                              potential: g.potentialRead(of: prospect, observer: t.id).text,
                              pinned: prospect.pinned, boardRole: prospect.boardRole, roles: roles,
                              brief: prospect.scoutingBrief(for: prospect.evaluationRole(in: t.plan), observer: t.id),
-                             ratings: prospect.boardSkillRatings(observer: t.id), visits: visits)
+                             ratings: prospect.displayedSkillRatings(observer: t.id), visits: visits)
         let boardGrade = prospect.scoutingEstimate(observer: t.id, role: prospect.evaluationRole(in: t.plan))
         p.rows.append(Entry(key: String(a.id), cells: [prospect.publicRank.map(String.init) ?? "NR", a.name, a.position.rawValue,
                                                        "\(boardGrade.low)–\(boardGrade.high)", prospect.projectedRound],

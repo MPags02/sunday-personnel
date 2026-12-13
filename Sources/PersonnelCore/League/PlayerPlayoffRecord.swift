@@ -86,6 +86,26 @@ public extension Career {
         return games.sorted { ($0.result.week, $0.result.fixture) > ($1.result.week, $1.result.fixture) }
     }
 
+    /// Select the same finals as the yearly playoff list without building and sorting every round.
+    func recordedChampionships() -> [Int: RecordedPlayoffGame] {
+        let boxes = (otherPlayoffBooks ?? []).filter { $0.week == 22 }
+        var featured: [Int: Set<Int>] = [:]
+        var finals: [Int: RecordedPlayoffGame] = [:]
+        func keep(_ game: RecordedPlayoffGame) {
+            let result = game.result
+            if let existing = finals[result.year], existing.result.fixture >= result.fixture { return }
+            finals[result.year] = game
+        }
+        for film in filmArchive ?? [] where film.week > 18 {
+            if !boxes.isEmpty { featured[film.year, default: []].insert(film.fixture) }
+            if film.week == 22 { keep(.film(film)) }
+        }
+        for box in boxes where featured[box.year]?.contains(box.fixture) != true {
+            keep(.box(box))
+        }
+        return finals
+    }
+
     func opposingPlayoffBook(year: Int, fixture: Int) -> PlayoffGameBook? {
         otherPlayoffBooks?.last { $0.year == year && $0.fixture == fixture }
     }
@@ -96,6 +116,30 @@ public extension Career {
         var years = Set(history.map(\.year))
         if schedule.contains(where: { $0.week > 18 && $0.played }) { years.insert(year) }
         return years.sorted(by: >)
+    }
+
+    /// Group the requested playoff headers without opening their game books.
+    internal func recordedPlayoffGames(in years: Set<Int>) -> [Int: [RecordedPlayoffGame]] {
+        guard !years.isEmpty else { return [:] }
+        var featured: [Int: Set<Int>] = [:]
+        var games: [Int: [RecordedPlayoffGame]] = [:]
+        let films = filmArchive ?? []
+        for index in films.indices {
+            let year = films[index].year
+            guard years.contains(year), films[index].week > 18 else { continue }
+            let film = films[index]
+            featured[year, default: []].insert(film.fixture)
+            games[year, default: []].append(.film(film))
+        }
+        let boxes = otherPlayoffBooks ?? []
+        for index in boxes.indices {
+            let year = boxes[index].year
+            guard years.contains(year), featured[year]?.contains(boxes[index].fixture) != true else { continue }
+            games[year, default: []].append(.box(boxes[index]))
+        }
+        return games.mapValues { season in
+            season.sorted { ($0.result.week, $0.result.fixture) > ($1.result.week, $1.result.fixture) }
+        }
     }
 
     /// Player lines come from the participating club at kickoff, including archived or retired athletes.

@@ -299,6 +299,10 @@ public struct PassMatchup {
     public var holdsOutlet: Bool?
     public var cornerAggression = 0.5
     public var edgeWidth = 0.5
+    /// Seconds the line's pass set trails the snap, as on a road silent count (#374).
+    var snapDelay = 0.0
+    /// Crowd volume on this snap for a visiting offense, from 0 (none) to 1 (#374).
+    var crowdVolume = 0.0
     public var verticalReadAdjustment = 0.0
     var backReadAlignment: BackReadAlignment?
     public var safetyInRunSupport = false
@@ -373,8 +377,15 @@ struct RushClocks {
 }
 
 public enum Passing {
-    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool) -> Double {
-        0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * (deep ? 0.009 : 0.003)
+    static func ordinaryRouteSeparation(_ receiver: Skills, deep: Bool, attachedTightEnd: Bool = false) -> Double {
+        let speedWeight = deep ? 0.009 : 0.003
+        let ordinary = 0.65 + (receiver.technique - 70) * 0.009 + (receiver.speed - 65) * speedWeight
+        guard attachedTightEnd else { return ordinary }
+
+        // An attached tight end starts in traffic. Retain the established window at the
+        // 75-skill starter and limit how much extra separation high grades buy off that release.
+        let starterAdvantage = (receiver.technique - 75) * 0.009 + (receiver.speed - 75) * speedWeight
+        return ordinary - max(0, starterAdvantage) * 0.5
     }
 
     static func downfieldShare(_ qb: Athlete, attack: Attack, adjustment: Double) -> Double {
@@ -563,7 +574,8 @@ public enum Passing {
         let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
             - (deep && matchup.shell == .quarters ? 0.12 : 0) - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
         let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
-                                + matchup.coverageLearning * 0.009)
+                                + matchup.coverageLearning * 0.009
+                                - CrowdNoise.readLoss(volume: matchup.crowdVolume, passer: qb, receiver: route.receiver))
         let lead = pressure >= ready ? separation - draw.unit() : 0
         let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
@@ -660,13 +672,16 @@ public enum Passing {
                     : max(timed, underneathBreak(receiver: receiver, quarterback: qb, depth: targetDepth, seed: seed))
             }
         }
-        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep)
+        let attachedTightEnd = receiver.position == .te && matchup.primaryAlignment == .attached
+            && matchup.screen == nil && !hot
+        let neutralSeparation = ordinaryRouteSeparation(receiver.skills, deep: deep, attachedTightEnd: attachedTightEnd)
             + (deep && matchup.shell == .quarters ? -0.17 : 0) - congestion * 0.21
             + receiverVertical * (deep ? 0.16 : -0.11)
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0))
+        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0)
+            - CrowdNoise.readLoss(volume: matchup.crowdVolume, passer: qb, receiver: receiver))
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: routeTiming, seed: seed) == true
         var eyes = RandomSource(seed: seed ^ 0x4e1f6a2d9b7c3085)
@@ -694,13 +709,14 @@ public enum Passing {
         func outletAvailable(at time: Double) -> Bool { !maxProtect || (contacted && time >= 1.35 + helpTime) }
         let overload = blitz && matchup.blitz == nil ? 0.33 : 0
         let edgeTime = rushArrival(protection: matchup.protection, rush: matchup.rush, draw: protectionDraw)
-            - overload - (matchup.edgeWidth - 0.5) * 0.40
+            - overload - (matchup.edgeWidth - 0.5) * 0.40 - matchup.snapDelay
         var edge = edgeTime
         var inside = Double.infinity
         var lineContact: InteriorSupportContact?
         if let lane = matchup.interiorRush {
             var leverage = RandomSource(seed: seed ^ 0x812405a45b17892b)
             let insideTime = rushArrival(protection: lane.protection, rush: lane.rush, draw: protectionDraw) - overload
+                - matchup.snapDelay
             var path = leverage.unit()
             if let insideShade = matchup.interiorShade, leverage.unit() < 0.58 {
                 // A defender lined up in a gap has a shorter path if he attacks it after the snap.
@@ -751,7 +767,7 @@ public enum Passing {
             let width = duel.rusher.style.vertical
             let own = farDraw.unit()
             let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own)
-                - overload - (width - 0.5) * 0.40
+                - overload - (width - 0.5) * 0.40 - matchup.snapDelay
             // His side splits the short and long paths with the defensive tackle beside him, as the near side
             // does in RushClocks. That tackle's own rush is not charted yet, so only the edge's share is applied.
             let path = max(0, (farDraw.unit() - 0.62) * 3.5)
@@ -768,7 +784,9 @@ public enum Passing {
             let side = leverage.unit()
             var duelDraw = RandomSource(seed: seed ^ 0x7d3c2b1a9e8f6051)
             let own = duelDraw.unit()
+            // The whole visiting line sets a step late into crowd noise (#374).
             let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own) - overload
+                - matchup.snapDelay
             let path = max(0, (0.62 - side) * 3.5)
             let run = RushApproach.firstApproach(width: 1.1, depth: depth, rusher: duel.rusher, seed: seed ^ 0x4b9e)
             secondRan = run >= clock + path
@@ -812,7 +830,7 @@ public enum Passing {
         let proximity = matchup.rushPersonnel.map { front -> RushProximity in
             var push = RandomSource(seed: seed ^ 0x5be0cd19137e2179)
             let passer = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                        sawPressure: false, quarterback: qb, seed: seed)
+                                        sawPressure: false, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
             func lane(_ lane: RushLane, _ rusher: Athlete, width: Double, protection: Double, rush: Double,
                       free: Double, order: Int) -> RushProximity.Lane {
                 let pace = RushProximity.pace(protection: protection, rush: rush, draw: push.unit())
@@ -1045,7 +1063,7 @@ public enum Passing {
             if let blitz = matchup.blitz, blitz.lane == path.lane { lane.append((blitz.rusher, extra)) }
             guard let free = lane.min(by: { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 < $1.1 }), free.1.isFinite else { return nil }
             let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                        sawPressure: true, quarterback: qb, seed: seed)
+                                        sawPressure: true, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
             let start = pressure + path.crossing
             return EscapePursuit.chase(lane: path.lane, quarterback: qb, start: start, depth: pocket.depth(at: start),
                                        pursuer: free.0, freeAt: max(0.65, free.1))
@@ -1099,8 +1117,10 @@ public enum Passing {
         let inMotion = chosenRelease.map { $0 <= pressure + closingTime } ?? false
         if pressured && !inMotion {
             actionTime = pressure
+            // Backed up, a sack can be a safety, so he is watching for the rush and ready to get rid of the ball (#580).
             let recognition = chance(0.56 + (qb.skills.awareness - 65) * 0.0065
-                + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0))
+                + (pressure - 2.2) * 0.07 - (qb.style.patience - 0.5) * 0.20 - (matchup.shell == .disguise ? 0.09 : 0)
+                + BackedUpCall.rushAlert(spot: matchup.ownGoal ?? 50))
             let sawPressure = pressureRead < recognition
             let firstRusher = extraFirst ? matchup.blitz?.rusher :
                 (interiorFirst ? insideRusher : edgeRusher)
@@ -1115,7 +1135,7 @@ public enum Passing {
                 // and a rusher who has him wrapped up before the ball leaves sacks him.
                 let release = pressure + delivery(qb)
                 let planted = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                             sawPressure: false, quarterback: qb, seed: seed)
+                                             sawPressure: false, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
                 if let rushes = pocketRushes(planted),
                    let caught = SackFinish.resolve(quarterback: qb, rushers: rushes.map(\.0), seed: seed), caught.securedAt <= release {
                     target = nil
@@ -1157,7 +1177,7 @@ public enum Passing {
                 target = nil
                 actionTime = pressure + closingTime
                 let pocket = PocketMovement(setDepth: depth, release: firstRelease, pressure: pressure, interiorFirst: interiorFirst,
-                                            sawPressure: sawPressure, quarterback: qb, seed: seed)
+                                            sawPressure: sawPressure, quarterback: qb, seed: seed, ownGoal: matchup.ownGoal)
                 return outcome(.sacked, 0, pocket: pocket)
             }
         } else if let read = next?.read {
@@ -1252,7 +1272,10 @@ public enum Passing {
         let placementDefender = canAdjustToUnderthrow ? targetMarker : catchDefender ?? targetMarker
         let base = placement(qb, deep: longThrow, outlet: outlet || matchup.screen != nil, airYards: air,
                              against: matchup.screen == nil ? placementDefender : nil)
-        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09
+        // A throw into the end zone has the end line behind it. Coverage with no deeper field to protect
+        // sits on the route, and the further the ball travels the more of it has closed (#593).
+        let endLine = air >= matchup.yardsToGoal && matchup.yardsToGoal <= 30 ? Double(min(air, 12)) * 0.016 : 0
+        let penalty = (pressured ? 0.14 : 0) + congestion * 0.09 + endLine
         let placementFactor = geometry.placementFactor(technique: qb.skills.technique, elements: matchup.throwScatter)
         let completion = chance((base + windowEffect - penalty) * placementFactor)
         let uncontestedDropRate = max(0.008, 0.046 - (catcher.skills.hands - 65) * 0.0022)
@@ -1436,11 +1459,21 @@ public enum Passing {
         if catchDraw < dropRate {
             var incomplete = outcome(.incomplete, 0)
             incomplete.catchable = true
-            // When a charted defender's contest dislodges a catch the receiver otherwise makes,
-            // file the existing incompletion as a breakup instead of a drop.
-            if contested, catchDraw >= uncontestedDropRate, let catchDefender {
-                incomplete.breakupByID = catchDefender.id
+            func defenderAtContact() -> Athlete? {
+                if let catchDefender { return catchDefender }
+                // Short WR and TE routes omit the marker from the arrival chart. This catch has
+                // already failed, so check his reach only to decide who gets the credit.
+                guard matchup.screen == nil, (6..<FieldCatchPoint.markerChartDepth).contains(air),
+                      [.wr, .te].contains(catcher.position), let marker = targetMarker else { return nil }
+                let leverage = FieldCatchPoint.markerLeverage(receiver: catcher, defender: marker,
+                    shell: matchup.shell, air: air, vertical: longThrow, lead: lead, seed: seed)
+                return leverage.room < FieldCatchPoint.contestReach ? marker : nil
+            }
+            // Credit receiver contact only when the contest decided a catch the receiver otherwise makes.
+            if contested, catchDraw >= uncontestedDropRate, let defender = defenderAtContact() {
+                incomplete.breakupByID = defender.id
                 incomplete.breakupContact = .receiver
+                incomplete.catchPointDefenderID = defender.id
             } else {
                 incomplete.drop = true
             }

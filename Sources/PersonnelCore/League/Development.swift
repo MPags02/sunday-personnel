@@ -200,16 +200,36 @@ struct ReceiverGroundWork {
 }
 
 enum DevelopmentWork {
-    /// `standing` is the public read of the player. A veteran on the fringe of the league, as the league sees him,
-    /// is likelier to retire. His true overall never enters.
-    static func retirementChance(_ player: Athlete, shareAway: Double, standing: @autoclosure () -> Int) -> Double {
+    /// `standing` is the public read of the player, and `fieldSnaps` his plays from scrimmage last season (kicks and
+    /// punts for a specialist). His true overall never enters.
+    ///
+    /// Retirement follows decline and lost jobs (#567). Age alone only wears on a veteran once the league stops
+    /// giving him work: a regular the league still rates as a starter almost always plays on, a veteran who sat
+    /// behind someone and reads as a fringe player goes sooner, and time between jobs counts as before. Past 35
+    /// (39 for a quarterback, kicker or punter) the years themselves start to tell, whatever his standing.
+    static func retirementChance(_ player: Athlete, shareAway: Double, fieldSnaps: Int, standing: @autoclosure () -> Int) -> Double {
         let laterPeak = [.qb, .k, .p].contains(player.position) ? 4 : 0
         if player.age > 40 + laterPeak { return 1 }
-        let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06
+        let read = player.age > 27 ? standing() : 0
+        let role = min(1, Double(max(0, fieldSnaps)) / ([.k, .p].contains(player.position) ? 100 : 600))
+        let rated = min(1, max(0, Double(read - holdsNoJob) / Double(holdsAJob - holdsNoJob)))
+        // How firmly he holds a real job: a full season of work, read as a clear starter.
+        let hold = role * rated
+        let ageChance = Double(max(0, player.age - 31 - laterPeak)) * 0.06 * (1 - starterStaysOn * hold)
+        let lateCareer = Double(max(0, player.age - 35 - laterPeak)) * 0.06 * starterStaysOn * hold
         let longWait = Double(max(0, player.age - 29 - laterPeak)) * 0.045
-        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - standing())) * 0.04) : 0
-        return 1 - (1 - ageChance) * (1 - min(1, shareAway * (longWait + fringe)))
+        let fringe = player.age > 27 ? min(0.6, Double(max(0, 55 - read)) * 0.04) : 0
+        // A season on the bench counts as part of a season between jobs, unless the league still rates him a starter:
+        // a good player who missed the year has a job to come back to.
+        let idle = max(shareAway, benchedShare * (1 - role) * (1 - rated))
+        return 1 - (1 - min(1, ageChance + lateCareer)) * (1 - min(1, idle * (longWait + fringe)))
     }
+    /// The public reads between which a regular goes from a replaceable veteran to a clear starter.
+    static let holdsNoJob = 62, holdsAJob = 80
+    /// How much of the age term a full-time clear starter sets aside.
+    static let starterStaysOn = 0.9
+    /// A full season on a roster without playing wears on a veteran this much of a season out of the league.
+    static let benchedShare = 0.5
 
     static func assignment(_ position: Position, _ line: PlayerLine) -> (count: Int, description: String) {
         let film = line.film ?? FilmCounts()
@@ -296,6 +316,15 @@ enum DevelopmentWork {
         var aging = Aging.skillLosses(age: player.age, position: pos, luck: luck, longevity: Aging.longevity(of: player))
         if !physicalAging { for skill in CampWork.physicalSkills { aging[keyPath: skill.key] = 0 } }
         var agedCeiling = ceiling
+        // Coaching and the role his scheme gives him set how much of his ceiling he can reach here (#331).
+        let reachQuality: Double? = player.ceilingAllowsForSituation != true ? nil : ceiling.map { top in
+            let snapshot = player
+            let fitIn: (StaffPlan) -> Double = {
+                DevelopmentReach.fit(of: snapshot, ceiling: top, in: PlayerRole.preferred(at: pos, in: $0))
+            }
+            let fit = instruction?.gameWorkAverage(at: pos) { staff in staff.plan.map(fitIn) ?? 0.5 } ?? plan.map(fitIn) ?? 0.5
+            return DevelopmentReach.quality(coaching: DevelopmentReach.coachingQuality(teaching: teaching), fit: fit)
+        }
         let reads = (workload * 1.5 + random.unit() * (1 - 0.8 * shareAway)) * practiceAccess
         let receiverWork = pos == .wr ? ReceiverGroundWork(season) : nil
         let carries = pos == .rb ? season.rushes : receiverWork?.handoffs ?? 0
@@ -303,7 +332,9 @@ enum DevelopmentWork {
         let blockingPractice = min(1, Double(receiverWork?.blocks ?? 0) / 180) * teaching * preparation * practiceAccess
         let conditioning = min(1, Double(fieldReps + teams) / 500)
         let individualConditioning = (preparation * practiceAccess - 0.7) * 2 * shareAway
-        let physicalLoss = pos == .rb ? BackfieldDevelopment(player).physicalLoss : 0
+        // With a ceiling, age lowers the ceiling itself, the back's included (see `Aging`). The earlier backfield wear
+        // applies only until he has one, as `decline` does, so a back is not aged twice.
+        let physicalLoss = pos == .rb && ceiling == nil ? BackfieldDevelopment(player).physicalLoss : 0
         let changes: [(PersonnelSkill, Double)] = [
             (.technique, practice - decline), (.awareness, reads),
             (.power, practice * 0.4 - decline - 0.30 * physicalLoss + blockingPractice),
@@ -340,10 +371,11 @@ enum DevelopmentWork {
                 let mentored = mentor * Self.mentorShare(skill)
                 let rate = Self.growthRate(age: player.age, position: pos, workload: workload, teaching: teaching,
                                            preparation: preparation, practiceAccess: practiceAccess, shareAway: shareAway, mentor: mentored)
-                next += max(0, top - current) * min(0.45, rate * fit)
-                // Never past the ceiling. A skill already above it after an injury does not grow,
-                // and age takes its toll on it as it does on the ceiling.
-                next = min(next, max(top, current - loss))
+                let reach = top - (reachQuality.map { DevelopmentReach.shortfall(skill, ceiling: top, position: pos, quality: $0) } ?? 0)
+                next += max(0, reach - current) * min(0.45, rate * fit)
+                // Never past what he can reach here, and never past the ceiling. A skill already above it after an injury
+                // or a move does not grow, and age takes its toll on it as it does on the ceiling.
+                next = min(next, max(reach, current - loss))
             }
             player.skills[keyPath: skill.key] = min(99, max(min(before[keyPath: skill.key], floor), next))
         }

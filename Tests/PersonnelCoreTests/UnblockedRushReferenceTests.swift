@@ -68,9 +68,9 @@ final class UnblockedRushReferenceTests: XCTestCase {
     /// same calls from a full drop keep theirs.
     func testThreeStepDropsMeetTheirOwnFirstPressureRate() throws {
         var quick = (sets: 0, first: 0, expected: 0.0), full = (sets: 0, first: 0, expected: 0.0)
-        // Two seasons leave the three-step ratio a few points of sampling error from its band; play six.
+        // Six seasons still leave the three-step ratio about three points of sampling error from its band; play twelve.
         var freeFirst = (quick: 0, full: 0)
-        for seed in UInt64(63047)...63052 {
+        for seed in UInt64(63047)...63058 {
             let league = Career(seed: seed)
             for fixture in league.schedule where fixture.week <= 18 {
                 var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],

@@ -13,12 +13,13 @@ class ConversionDownTests(unittest.TestCase):
             snap(3, 10, "incompletion", targetID=9, **{"pass": {"targetAirYards": 10}}),
             snap(3, 7, "incompletion", targetID=9), snap(3, 7, "incompletion"),
             snap(3, 7, "incompletion", spike=True), snap(3, 7, "defensivePenalty", firstDown=True),
+            snap(3, 7, "run", firstDown=True, personalFoul={"gaveFirstDown": True}),
             snap(4, 3, "completion", points=7, scoringTeam=1), snap(4, 3, "punt"),
             snap(4, 3, "missedKick"), snap(4, 3, "fieldGoal", scoringTeam=1, points=3),
             snap(4, 3, "run", quarter=4, spot=30)]}
         ledger = {"third_down": {}, "fourth_down": {}}
         record_conversion_downs(ledger, game)
-        self.assertEqual(ledger["third_down"]["7–10"], {"plays": 4, "converted": 1, "targets_with_depth": 2,
+        self.assertEqual(ledger["third_down"]["7–10"], {"plays": 5, "converted": 1, "targets_with_depth": 2,
                          "targets_at_sticks_or_beyond": 1, "converted_on_target_short_of_sticks": 1,
                          "targets_without_depth": 1})
         self.assertEqual(ledger["fourth_down"]["Q1–3 within 10"]["Own 40 to opponent 35"]["3–6"],

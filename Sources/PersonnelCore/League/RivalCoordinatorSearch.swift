@@ -51,17 +51,33 @@ extension Career {
         return years > 0
     }
 
+    /// Last season's recorded system snaps by club and unit, including players who have since left.
+    func coordinatorSeasonSnaps(in year: Int, at club: Int? = nil) -> [Int: [StaffRole: Int]] {
+        let hasTeamLines = teamStatistics != nil
+        let prefixes = [StaffRole.offense, .defense].compactMap { role in
+            role.filmPrefix.map { (role, $0) }
+        }
+        var totals: [Int: [StaffRole: Int]] = [:]
+        forEachPlayerHistory(in: year) { _, lines in
+            guard let season = lines.last(where: { $0.year == year }),
+                  let work = season.workByClub(in: year, hasTeamLines: hasTeamLines) else { return }
+            for (team, line) in work where club == nil || team == club {
+                for (system, snaps) in line.schemeSnaps ?? [:] {
+                    for (role, prefix) in prefixes where system.hasPrefix(prefix) {
+                        totals[team, default: [:]][role, default: 0] += snaps
+                    }
+                }
+            }
+        }
+        return totals
+    }
+
     /// Returning players' recorded snaps in each system of a unit over the last `seasons` completed
     /// seasons at any club, per season, as a share of the club's unit snaps last season.
-    func returningSystemWork(for role: StaffRole, at club: Int, seasons: Int = 3) -> [String: Double] {
+    func returningSystemWork(for role: StaffRole, at club: Int, seasons: Int = 3,
+                             lastSeasonUnitSnaps: Int? = nil) -> [String: Double] {
         guard let prefix = role.filmPrefix, let last = history.last?.year, clubs.indices.contains(club) else { return [:] }
-        let hasTeamLines = teamStatistics != nil
-        var unit = 0
-        forEachPlayerHistory(in: last) { _, lines in
-            guard let season = lines.last(where: { $0.year == last }),
-                  let work = season.workByClub(in: last, hasTeamLines: hasTeamLines)?[club] else { return }
-            for (system, snaps) in work.schemeSnaps ?? [:] where system.hasPrefix(prefix) { unit += snaps }
-        }
+        let unit = lastSeasonUnitSnaps ?? coordinatorSeasonSnaps(in: last, at: club)[club]?[role] ?? 0
         guard unit > 0 else { return [:] }
         var work: [String: Int] = [:]
         for player in clubs[club].players where returnsNextSeason(player.id) {

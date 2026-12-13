@@ -34,7 +34,14 @@ final class CapRolloverTests: XCTestCase {
         XCTAssertEqual(opened.capRollover?.fromYear, closingYear)
         XCTAssertEqual(opened.capRollover?.amount(for: under.id), carry)
         XCTAssertEqual(opened.capRollover?.amount(for: atCap.id), 0)
-        XCTAssertEqual(opened.dead[under.id]?.first, 750)
+        // Next year's charge moves up, plus whatever signing bonus this spring's retirees left unpaid (#567).
+        let retiredBonus = (career.retirees ?? []).filter { $0.year == closingYear && $0.clubID == under.id }.reduce(0) { sum, retiree in
+            var deal = market.contracts[retiree.id]
+            deal?.payYear()
+            let restructured = market.bonusProration?[retiree.id].flatMap { $0.club == under.id ? $0.remaining : nil } ?? 0
+            return sum + (deal?.remainingProration ?? 0) + (market.extensions[retiree.id]?.remainingProration ?? 0) + restructured
+        }
+        XCTAssertEqual(opened.dead[under.id]?.first, 750 + retiredBonus)
         XCTAssertEqual(opened.adjustedCap(for: under.id), market.cap + carry)
         XCTAssertEqual(opened.adjustedCap(for: under.id, year: 1), market.cap)
         XCTAssertEqual(career.personnelYear, closingYear + 1)
@@ -63,12 +70,17 @@ final class CapRolloverTests: XCTestCase {
 
     func testOfferCanUseCarryThisYearAndStillNeedsFutureFunding() throws {
         var game = Career(seed: 918)
-        let club = game.clubs[game.openings[0]]
         let original = try XCTUnwrap(game.market)
         let player = try XCTUnwrap(original.freeAgents.first { $0.age >= 27 })
-        let unadjusted = game.signingRoom(original, club: club, signing: player.position)
-        let offer = try Deal(annual: unadjusted + 1_000, years: 2, guaranteed: 0, shape: .even)
-        let before = try game.contractOutlook(for: player, club: club.id, deal: offer, extending: false)
+        // A club whose second season can fund the offer, so only this year's room decides whether it fits.
+        var found: (club: GameClub, offer: Deal, before: ContractOutlook)?
+        for club in game.clubs where found == nil {
+            let unadjusted = game.signingRoom(original, club: club, signing: player.position)
+            let offer = try Deal(annual: unadjusted + 1_000, years: 2, guaranteed: 0, shape: .even)
+            let outlook = try game.contractOutlook(for: player, club: club.id, deal: offer, extending: false)
+            if outlook.seasons[1].room >= 0 { found = (club, offer, outlook) }
+        }
+        let (club, offer, before) = try XCTUnwrap(found)
         XCTAssertEqual(before.seasons[0].room, -1_000)
         XCTAssertFalse(before.fitsCap)
 

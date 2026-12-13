@@ -164,8 +164,9 @@ enum GameClockTiming {
         (quarter == 2 && atWhistle <= 120) || (quarter >= 4 && atWhistle <= 300)
     }
 
-    /// Time taken by an offense that stays on a running clock, from whistle to the next snap.
-    static func runoff(quarter: Int, atWhistle: Int, margin: Int, kneeling: Bool, draw: Double) -> Int {
+    /// Time taken by an offense that stays on a running clock, from whistle to the next snap. `chasing` marks an
+    /// offense that must beat the clock without trailing, as in a tied regular-season overtime (#375).
+    static func runoff(quarter: Int, atWhistle: Int, margin: Int, kneeling: Bool, chasing: Bool = false, draw: Double) -> Int {
         if kneeling { return seconds(in: 38...40, draw: draw) }
         if quarter >= 4 && margin > 0 && atWhistle <= 300 {
             return seconds(in: atWhistle <= 120 ? 35...40 : 28...40, draw: draw)
@@ -180,7 +181,7 @@ enum GameClockTiming {
                 fastShare = 0.90
                 fast = quarter == 2 ? 9...21 : 7...18
             } else {
-                fastShare = quarter >= 4 && margin < 0 ? 0.80 : 0.65
+                fastShare = quarter >= 4 && (margin < 0 || chasing) ? 0.80 : 0.65
                 fast = quarter == 2 ? 15...28 : 12...24
             }
         } else if quarter >= 4 && margin < 0 {

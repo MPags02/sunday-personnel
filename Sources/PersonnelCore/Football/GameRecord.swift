@@ -21,6 +21,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var offensiveHolding: OffensiveHolding?
     /// A live defensive foul and whether the offense took it (#338). Older plays have none.
     public var defensiveFoul: DefensiveFoul?
+    /// A personal foul at or after the end of a live play, marked off from where it ended (#338). Older plays have none.
+    public var personalFoul: PersonalFoul?
     /// A foul before the snap and the player charged with it (#339). Older plays have none.
     public var preSnapFoul: PreSnapFoul?
     public var passerID, carrierID, targetID, defenderID: Int?
@@ -36,6 +38,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     var completionBoundary: CompletionBoundary?
     public var puntFairCatch: PuntFairCatch?
     public var puntChart: PuntChart?
+    /// A punt the return unit got a hand on (#336). Older plays have none.
+    public var puntBlock: PuntBlock?
     public var onside: OnsideKick?
     public var safetyKick: SafetyKick?
     public var kickoffPlacement: KickoffPlacement?
@@ -84,6 +88,11 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
 
     var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
         guard kind == .punt else { return nil }
+        if let block = puntBlock {
+            // After a score the kicking team's own goal line is where the return team's possession ended.
+            let receiving = block.receivingStart ?? 100
+            return (receiving, 100 - spot - receiving)
+        }
         if let muff = puntChart?.muff {
             let spotAfter = muff.looseSpot == 0 && !muff.lost ? 20 : muff.looseSpot + muff.advance
             return (spotAfter, 100 - spot - spotAfter)
@@ -164,6 +173,9 @@ public struct FilmCounts: Codable, Equatable {
 public struct PressureReference: Codable, Equatable {
     public private(set) var sets = 0, pressures = 0
     private var expectedHundredths = 0
+    /// The same expectation in thousandths (#592), so the three-step rates keep their tenths. Optional: a record
+    /// saved before #592 has only hundredths and reads them as before.
+    private var expectedThousandths: Int?
 
     // Per 100 assignments. Within each route depth: a four-man rush, a five-man rush, then both with an edge chip.
     // Rates are the league's first charted pressures on the same calls (a free rusher who forced the passer's
@@ -171,21 +183,22 @@ public struct PressureReference: Codable, Equatable {
     // read off a quick game's three-step drop leaves sooner, so it has its own underneath rates.
     private static let edgeRates = [9, 6, 5, 5, 16, 12, 10, 9]
     private static let interiorRates = [6, 7, 6, 7, 11, 14, 10, 12]
-    private static let edgeThreeStepRates = [3, 2, 1, 2]
-    private static let interiorThreeStepRates = [2, 2, 2, 2]
+    // The three-step rates are per 1,000 assignments (#592): rounded to whole points per 100 they ran about 14% low.
+    private static let edgeThreeStepRates = [34, 20, 13, 17]
+    private static let interiorThreeStepRates = [22, 18, 21, 23]
     private static let historicalRates = [10, 18, 5, 11, 41, 49, 28, 41]
 
     // When the back helps inside, the edge gets a solo rush on the same dropback.
     private static let edgeWithInsideHelp = [6, 5, 12, 7]
     private static let interiorWithInsideHelp = [4, 7, 8, 12]
     // Off a three-step drop, pooled over four- and five-man rushes: too few five-man sets to measure apart.
-    private static let edgeWithInsideHelpThreeStep = [2, 2]
-    private static let interiorWithInsideHelpThreeStep = [2, 2]
+    private static let edgeWithInsideHelpThreeStep = [19, 17]
+    private static let interiorWithInsideHelpThreeStep = [19, 17]
 
     // A rusher no one blocked: interior then edge, each underneath then deep; off a three-step drop,
     // interior then edge underneath. Measured first pressures.
     private static let unblockedRates = [27, 65, 15, 48]
-    private static let unblockedThreeStepRates = [15, 6]
+    private static let unblockedThreeStepRates = [151, 62]
 
     /// `manPressure` means a fifth rusher came. Before #66 every five-man rush was a Pressure man call.
     /// `threeStep` is an underneath first read off a quick game's three-step drop (#256).
@@ -193,25 +206,28 @@ public struct PressureReference: Codable, Equatable {
          unblocked: Bool = false, threeStep: Bool = false) {
         let index = (deep ? 4 : 0) + (helped ? 2 : 0) + (manPressure ? 1 : 0)
         let quick = threeStep && !deep, call = (helped ? 2 : 0) + (manPressure ? 1 : 0)
+        let thousandths: Int
         switch lane {
         case let lane? where unblocked && quick:
-            expectedHundredths = Self.unblockedThreeStepRates[lane == .edge ? 1 : 0]
+            thousandths = Self.unblockedThreeStepRates[lane == .edge ? 1 : 0]
         case .edge where quick && helped && helpLane == .interior:
-            expectedHundredths = Self.edgeWithInsideHelpThreeStep[manPressure ? 1 : 0]
+            thousandths = Self.edgeWithInsideHelpThreeStep[manPressure ? 1 : 0]
         case .interior where quick && helped && helpLane == .interior:
-            expectedHundredths = Self.interiorWithInsideHelpThreeStep[manPressure ? 1 : 0]
-        case .edge where quick && !unblocked: expectedHundredths = Self.edgeThreeStepRates[call]
-        case .interior where quick && !unblocked: expectedHundredths = Self.interiorThreeStepRates[call]
+            thousandths = Self.interiorWithInsideHelpThreeStep[manPressure ? 1 : 0]
+        case .edge where quick && !unblocked: thousandths = Self.edgeThreeStepRates[call]
+        case .interior where quick && !unblocked: thousandths = Self.interiorThreeStepRates[call]
         case let lane? where unblocked:
-            expectedHundredths = Self.unblockedRates[(lane == .edge ? 2 : 0) + (deep ? 1 : 0)]
+            thousandths = 10 * Self.unblockedRates[(lane == .edge ? 2 : 0) + (deep ? 1 : 0)]
         case .edge where helped && helpLane == .interior:
-            expectedHundredths = Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
+            thousandths = 10 * Self.edgeWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
         case .interior where helped && helpLane == .interior:
-            expectedHundredths = Self.interiorWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
-        case .edge: expectedHundredths = Self.edgeRates[index]
-        case .interior: expectedHundredths = Self.interiorRates[index]
-        case nil: expectedHundredths = Self.historicalRates[index]
+            thousandths = 10 * Self.interiorWithInsideHelp[(deep ? 2 : 0) + (manPressure ? 1 : 0)]
+        case .edge: thousandths = 10 * Self.edgeRates[index]
+        case .interior: thousandths = 10 * Self.interiorRates[index]
+        case nil: thousandths = 10 * Self.historicalRates[index]
         }
+        expectedThousandths = thousandths
+        expectedHundredths = (thousandths + 5) / 10
         sets = 1
         pressures = pressured ? 1 : 0
     }
@@ -221,9 +237,12 @@ public struct PressureReference: Codable, Equatable {
         sum.sets += other.sets
         sum.pressures += other.pressures
         sum.expectedHundredths += other.expectedHundredths
+        sum.expectedThousandths = thousandths + other.thousandths
         return sum
     }
-    public var expected: Double { Double(expectedHundredths) / 100 }
+    /// Thousandths whether or not the record was saved before #592.
+    private var thousandths: Int { expectedThousandths ?? 10 * expectedHundredths }
+    public var expected: Double { Double(thousandths) / 1000 }
 
     /// The play's first read went underneath off a quick game's three-step drop: no deep look, screen or marker route.
     static func threeStep(_ event: PlayEvent, _ pass: PassEvidence) -> Bool {
@@ -442,8 +461,11 @@ public struct ProAssignments: Codable, Equatable {
 public struct PuntingLine: Codable, Equatable {
     public var punts = 0, yards = 0, net = 0, insideTwenty = 0, expectedNet = 0
     public var placement: PuntPlacementLine?
+    /// Punts the return unit got a hand on (#336). Older boxes omit it.
+    public var blocked: Int?
     mutating func add(_ other: Self) {
         punts += other.punts
+        if let incoming = other.blocked { blocked = (blocked ?? 0) + incoming }
         yards += other.yards
         net += other.net
         insideTwenty += other.insideTwenty
@@ -651,6 +673,19 @@ public struct GameRecord: Codable, Equatable {
         if let block = event.fieldGoalBlock {
             var blocking = players[block.blockerID]?.kickBlocks ?? KickBlockLine()
             blocking.blocks += 1
+            players[block.blockerID, default: PlayerLine()].kickBlocks = blocking
+            if let recoverer = block.recovererID, block.recoveringClubID != event.offenseID {
+                var recovery = players[recoverer]?.kickBlocks ?? KickBlockLine()
+                recovery.recoveries += 1
+                recovery.returnYards += block.returnYards
+                if block.touchdown { recovery.touchdowns += 1 }
+                players[recoverer, default: PlayerLine()].kickBlocks = recovery
+            }
+        }
+        if let block = event.puntBlock {
+            var blocking = players[block.blockerID]?.kickBlocks ?? KickBlockLine()
+            blocking.blocks += 1
+            blocking.punts = (blocking.punts ?? 0) + 1
             players[block.blockerID, default: PlayerLine()].kickBlocks = blocking
             if let recoverer = block.recovererID, block.recoveringClubID != event.offenseID {
                 var recovery = players[recoverer]?.kickBlocks ?? KickBlockLine()
@@ -980,6 +1015,7 @@ public struct GameRecord: Codable, Equatable {
                 guard let position = event.puntFieldPosition else { break }
                 var punts = players[carrier]?.punting ?? PuntingLine()
                 punts.punts += 1
+                if event.puntBlock != nil { punts.blocked = (punts.blocked ?? 0) + 1 }
                 punts.yards += event.yards
                 punts.net += position.netYards
                 punts.expectedNet += min(38, max(0, 100 - event.spot - 10))

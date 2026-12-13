@@ -7,6 +7,8 @@ public struct FootballGame {
     private let playoff: Bool
     /// The home stadium's roof (#438). Nil plays in the league's average air, as scouting replays and older tests do.
     private let roof: StadiumRoof?
+    /// A home crowd fills the stadium. Neutral sites and staff projections leave it empty (#374).
+    var homeCrowd = false
     private let openingReceiver: Int
     private var side: Int
     private var quarter = 1
@@ -38,6 +40,8 @@ public struct FootballGame {
     private var seriesBackID: Int?
     /// A lead back his staff has sat down for the rest of a decided game, by side.
     private var restingBack: [Int?] = [nil, nil]
+    /// Starters given this series off by the receivers coach (#358). Chosen at the first snap of each series.
+    private var seriesRest: Set<Int>?
     private var recentRushes: [[Int?]] = [[], []]
     /// Each side's designed carries so far in this game, which its coordinator weighs when he calls the next play (#474).
     private var runGame = [RunForm(), RunForm()]
@@ -238,7 +242,15 @@ public struct FootballGame {
                                                            resting: restingBack[side], form: strength.backfieldForm)
             }
             let seriesLoad = seriesBackID.flatMap { backfieldWork[$0]?.floor } ?? 0
-            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: wear, quarterback: relief,
+            if seriesRest == nil {
+                var rotation = RandomSource(seed: random.state ^ 0x7f4a_7c15_9e37_79b9)
+                // The GM's own lineup stays as he set it. Every other club rests its own players by true grade (#237).
+                seriesRest = attackers.seriesRest(draw: &rotation, gmLineup: rosters[side].club.plan.gmLineup == true)
+            }
+            // A rested starter is chosen as if spent, so his usual relief takes his place for the series.
+            let rested = seriesRest ?? []
+            let rotationWear = rested.isEmpty ? wear : wear.merging(rested.map { ($0, 1.0) }) { max($0, $1) }
+            let personnel = attackers.offensiveUnit(twoEnds: heavy, wear: rotationWear, quarterback: relief,
                                                     continuingBack: seriesBackID, sustainedWork: seriesLoad,
                                                     restingBack: restingBack[side])
             var look = RandomSource(seed: random.state ^ 0xe9846cf12a7b530d)
@@ -438,7 +450,7 @@ public struct FootballGame {
         if !deadBall {
             // A carrier chasing the clock heads for the sideline instead of extra yards. A defense that expects
             // it keeps leverage outside, so a better-prepared staff holds more of these plays in bounds.
-            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin)
+            let exitChance = Self.needsSideline(quarter: quarter, seconds: seconds, margin: margin, playoff: playoff)
                 ? 0.62 - 0.24 * (defenders.club.plan.defensiveAdaptation ?? 0.5) : 0.12
             // Keep the existing clock draw on the same snaps. A completion's boundary decision uses its own stream.
             let canExit = event.sneak == nil && event.readOption?.slid != true && [.run, .scramble, .completion].contains(event.kind)
@@ -488,7 +500,8 @@ public struct FootballGame {
             let atWhistle = max(0, seconds - liveSeconds)
             let sidelineStopsClock = GameClockTiming.sidelineStopsClock(quarter: quarter, atWhistle: atWhistle)
             if !reachesBoundary || !sidelineStopsClock {
-                let clockManager = trailing || quarter == 2 ? side : 1 - side
+                let chasing = trailing || Self.tiedOvertimeChase(quarter: quarter, margin: margin, playoff: playoff)
+                let clockManager = chasing || quarter == 2 ? side : 1 - side
                 let nextKicker = event.injuredID == kicker.id ? Placekicking(rosters[side].placekicker, roof: roof) : placekicking
                 let puntingBeforeHalf = quarter == 2 && seconds <= 120 && down == 4 && lineToGain - spot >= 3 && spot <= 45
                     && event.injuredID == nil && [.run, .scramble, .sack, .completion].contains(event.kind)
@@ -539,7 +552,7 @@ public struct FootballGame {
                     timeouts[side] -= 1
                     event.timeoutTeam = rosters[side].club.id
                     event.timeoutClock = stopAt
-                } else if lateHalf && timeouts[clockManager] > 0 && (trailing || margin > 0 || quarter == 2)
+                } else if lateHalf && timeouts[clockManager] > 0 && (chasing || margin > 0 || quarter == 2)
                             && (clockManager != side || (event.kind != .kneel && Self.offenseSpendsTimeout(quarter: quarter, margin: margin,
                                 atWhistle: atWhistle, spot: spot, kickRange: nextKicker.range, timeouts: timeouts[side])))
                             && (clockManager == side || quarter != 4 || Self.defenseStillChases(deficit: margin, atWhistle: atWhistle,
@@ -580,7 +593,7 @@ public struct FootballGame {
                         elapsed += random.integer(22...35)
                     } else {
                         elapsed += GameClockTiming.runoff(quarter: quarter, atWhistle: atWhistle, margin: margin,
-                                                          kneeling: kneel, draw: random.unit())
+                                                          kneeling: kneel, chasing: chasing && !trailing, draw: random.unit())
                     }
                 }
             }
@@ -770,7 +783,7 @@ public struct FootballGame {
         }
         var concept = RandomSource(seed: random.state ^ 0xf0d826a6b529c147)
         let scoreMargin = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
-        group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin))
+        group.callFirstRoute(for: attack, sideline: Self.needsSideline(quarter: quarter, seconds: seconds, margin: scoreMargin, playoff: playoff))
         group.callBackfieldRoute(for: attack, draw: &concept)
         var assignment = RandomSource(seed: random.state ^ 0xc248d3b708ef53a9)
         // With everyone released, the coordinator installs both reads before choosing the safety valve.
@@ -853,6 +866,10 @@ public struct FootballGame {
             // The opposite guard blocks the other defensive tackle on every called dropback, unless he has a blitzer (#430).
             matchup.secondInterior = ProtectionDuel(lane: .interior, blocker: secondSide.blocker, rusher: secondSide.rusher,
                                                     protection: secondSide.protection - 9 * learning, rush: secondSide.rush)
+        }
+        if homeCrowd && side == 1 {
+            matchup.crowdVolume = CrowdNoise.volume(quarter: quarter, homeLead: record.homePoints - record.awayPoints)
+            matchup.snapDelay = CrowdNoise.snapDelay(volume: matchup.crowdVolume)
         }
         if matchup.screen == nil {
             var slideDraw = RandomSource(seed: random.state ^ 0xc1e5792b8222591d)
@@ -1248,6 +1265,16 @@ public struct FootballGame {
                                                                runner: back, pressed: read.pressed, seed: random.state), safetyDown: safetyDown)
                 }
                 event.detail = "\(contact.defender.name) beat \(contact.blocker.name) to \(back.name)'s track."
+            } else if let front = event.shortYardage, (5...9).contains(front.yardsToGoal),
+                      front.alignmentWeight < 1, event.readOption == nil, initialLane < 0.20,
+                      let timed = shortFieldPenetration(in: group, front: front, zone: zone,
+                          underCenter: event.personnel?.underCenter, read: read, earlyRead: earlyRead,
+                          tired: tired, wrap: wrap, draw: &frontDraw, safetyDown: safetyDown) {
+                read.firstContact = timed.contact
+                read.fitTrack = timed.track
+                yards = timed.yards
+                runFacts = timed.facts
+                event.detail = "\(timed.defender) met \(back.name) on the assigned track."
             } else {
                 let first = initialLane >= 0.20 ? boxSafety.id : event.shortYardage?.defenderID
                 let front = group.defense.first { $0.id == first } ?? group.defense[4]
@@ -1271,10 +1298,30 @@ public struct FootballGame {
                 read.firstContact = race.firstContact
                 read.openStop = race.stop
                 event.detail = "\(back.name) cleared \(safety.name)'s first pursuit angle."
+            } else if let front = event.shortYardage, (5...9).contains(front.yardsToGoal),
+                      event.readOption == nil, let assignedTrack = front.track {
+                let track: RunFitArrival.Track = assignedTrack == .outside ? .outside : .inside
+                var flow = RandomSource(seed: random.state ^ 0xa91f072bc355d4e3)
+                let width = RunFitArrival.landmark(track, unit: flow.unit()) * RunFitArrival.playSide(group)
+                let path = RunSupportTrack(track: track, width: width, runner: back, pressed: read.pressed, seed: random.state)
+                let projected = open.yards + timingGain
+                if let finish = ShortFieldPursuit.resolve(in: group, path: path, after: 0, avoiding: safety.id,
+                        projected: projected, yardsToGoal: front.yardsToGoal,
+                        shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown,
+                        space: min(1, (lane - 0.20) / 0.80), zone: zone, tired: tired, seed: random.state) {
+                    yards = finish.yards
+                    read.firstContact = finish.firstContact
+                    read.openStop = finish.stop
+                    read.fitTrack = track
+                    runFacts = runContactFacts(path, safetyDown: safetyDown, goalLine: front.yardsToGoal)
+                    event.detail = "Coverage stopped \(back.name) after he cleared the line."
+                } else {
+                    yards = projected
+                    event.detail = clearLaneDetail(for: back, against: safety, outran: open.outran)
+                }
             } else {
                 yards = open.yards + timingGain
-                event.detail = open.outran ? "\(back.name) outran \(safety.name) down the sideline."
-                    : "\(back.name) beat \(safety.name)'s pursuit into open field."
+                event.detail = clearLaneDetail(for: back, against: safety, outran: open.outran)
             }
         } else {
             let space = min(1, (lane - 0.20) / 0.80)
@@ -1364,8 +1411,19 @@ public struct FootballGame {
                     afterEscape += RunFrontContact.openField(back: back, safety: last, stride: chase.unit()).yards
                 }
             }
-            yards = contactDepth + wrap.gained + afterEscape
-            chaseCredit = chaseTackle
+            let projected = contactDepth + wrap.gained + afterEscape
+            let path = RunSupportTrack(fit: arrival, runner: back, pressed: read.pressed, seed: random.state)
+            let pursuitGoal = event.shortYardage.flatMap { front in
+                escaped && (5...9).contains(front.yardsToGoal) ? front.yardsToGoal : nil
+            }
+            let stop = pursuitGoal.flatMap { goal in
+                ShortFieldPursuit.resolve(in: group, path: path, after: contactDepth, avoiding: arrival.defender.id,
+                                          projected: projected, yardsToGoal: goal, shell: rosters[1 - side].club.plan.defense,
+                                          safetyDown: safetyDown, space: space, zone: zone, tired: tired, seed: random.state)
+            }
+            yards = stop?.yards ?? projected
+            read.openStop = stop?.stop
+            chaseCredit = stop == nil ? chaseTackle : nil
             if Int(contactDepth.rounded()) < 100 - spot {
                 let mark = Int(contactDepth.rounded())
                 read.firstContact = RunRead.Contact(defenderID: defender.id, escaped: escaped, yardsFromLine: mark >= -spot ? mark : nil)
@@ -1380,8 +1438,7 @@ public struct FootballGame {
                     read.shedReceiverBlock = perimeter.shed
                 }
             }
-            runFacts = runContactFacts(RunSupportTrack(fit: arrival, runner: back, pressed: read.pressed, seed: random.state),
-                                       safetyDown: safetyDown)
+            runFacts = runContactFacts(path, safetyDown: safetyDown, goalLine: stop == nil ? nil : pursuitGoal)
             event.detail = read.pressed ? "\(back.name) pressed the block before cutting upfield." : "\(back.name) got downhill immediately."
         }
         event.runRead = read
@@ -1398,9 +1455,39 @@ public struct FootballGame {
         }
     }
 
+    /// Place an established first wrap from the short-yardage block's actual contact.
+    private func shortFieldPenetration(
+        in group: Formation, front: ShortYardageFront, zone: Bool, underCenter: Bool?, read: RunRead,
+        earlyRead: RunRead, tired: Double, wrap: Double, draw: inout RandomSource, safetyDown: Bool
+    ) -> (yards: Double, contact: RunRead.Contact, track: RunFitArrival.Track, facts: RunContactFacts, defender: String)? {
+        guard let shortTrack = front.track else { return nil }
+        let approach = HandoffApproach(in: group, zone: zone, optionGive: false, underCenter: underCenter,
+                                       tired: tired, shortTrack: shortTrack, random: &draw)
+        guard let first = RunFrontContact(in: group, zone: zone, optionGive: false, approach: approach,
+                                          read: read, earlyRead: earlyRead, shortFront: front, random: &draw) else { return nil }
+        let finished = first.finish(back: group.back, tired: tired, wrap: wrap, canEscape: false, random: &draw)
+        let mark = Int(first.depth.rounded())
+        let block = RunRead.Contact.Block(blockerID: first.blocker.id,
+            exchangeTenths: Int((first.exchangeTime * 10).rounded()),
+            contactTenths: Int((first.contactTime * 10).rounded()), beatenAtExchange: first.acrossAtExchange)
+        let contact = RunRead.Contact(defenderID: first.defender.id, escaped: false,
+                                      yardsFromLine: mark >= -spot ? mark : nil, block: block)
+        let track: RunFitArrival.Track = shortTrack == .outside ? .outside : .inside
+        let path = RunSupportTrack(track: track, width: approach.width * RunFitArrival.playSide(group),
+                                   runner: group.back, pressed: read.pressed, seed: random.state)
+        let facts = runContactFacts(path, safetyDown: safetyDown)
+        return (finished.yards, contact, track, facts, first.defender.name)
+    }
+
+    private func clearLaneDetail(for back: Athlete, against safety: Athlete, outran: Bool) -> String {
+        outran ? "\(back.name) outran \(safety.name) down the sideline."
+            : "\(back.name) beat \(safety.name)'s pursuit into open field."
+    }
+
     /// The run's support players start from the same seed the run gives them.
-    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool) -> RunContactFacts {
-        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense, safetyDown: safetyDown)
+    private func runContactFacts(_ track: RunSupportTrack, safetyDown: Bool, goalLine: Int? = nil) -> RunContactFacts {
+        RunContactFacts(track: track, supportSeed: random.state, shell: rosters[1 - side].club.plan.defense,
+                        safetyDown: safetyDown, goalLine: goalLine)
     }
 
     /// A loose ball on a designed run uses the run's own track for its runner. A carry that worked none out
@@ -1454,6 +1541,30 @@ public struct FootballGame {
             event.detail += " Safety."
             changePossession()
             pendingKickoff = .safety
+        } else if var foul = PersonalFoul.resolve(on: event, offense: group.offense, defense: group.defense, seed: random.state) {
+            let names = (group.offense + group.defense).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+            foul.yards = PersonalFoul.enforced(from: spot, onDefense: foul.onDefense)
+            let reached = spot >= lineToGain
+            if foul.onDefense {
+                // Marked off from the end of the run, with an automatic first down.
+                if !reached { foul.gaveFirstDown = true }
+                spot += foul.yards
+                firstDown(&event)
+            } else if reached {
+                // A foul after the line to gain was made: first and ten from where the yards leave the ball.
+                spot -= foul.yards
+                firstDown(&event)
+            } else if down == 4 {
+                // The ball goes over on downs, and the yards are marked off against the team that lost it.
+                event.detail += " Turnover on downs."
+                changePossession(at: 100 - (spot - foul.yards))
+            } else {
+                spot -= foul.yards
+                down += 1
+            }
+            event.personalFoul = foul
+            event.detail += " \(foul.kind.rawValue) on \(names[foul.playerID] ?? "the \(foul.onDefense ? "defense" : "offense")"), \(foul.yards) yards"
+                + (foul.onDefense ? " and an automatic first down." : ".")
         } else if spot >= lineToGain {
             firstDown(&event)
         } else if down == 4 {
@@ -1689,6 +1800,19 @@ public struct FootballGame {
         let runner = rosters[receiver].returner(for: .punt, wear: wear, nearGoal: spot >= 45)
         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter, wear: wear)
         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner, wear: wear)
+        // The receiving staff's film shows the gunners as the punting coordinator has taught them, so its
+        // read carries the same technique lift the coverage unit plays with.
+        let coached = rosters[side].club.plan.specialTeamsTechnique
+        let receivingRead = rosters[receiver].club.plan.opponentRead
+        // The receiving staff commits its gunner help, and so its rushers, before the snap.
+        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
+                                           aggression: rosters[receiver].club.plan.aggression,
+                                           read: { gunner in
+                                               guard var seen = receivingRead?[gunner.id] else { return gunner.skills }
+                                               seen.technique = min(100, max(0, seen.technique + coached))
+                                               return seen
+                                           }, filmWeight: rosters[receiver].club.plan.returnFilmWeight, seed: random.state)
+        let blockStream = random.state
         let directional = rosters[side].club.plan.directionalPunts == true
         let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
         let aimsToPin = random.unit() < flight.placementChance
@@ -1703,6 +1827,12 @@ public struct FootballGame {
         event.yards = landing - spot
         event.offensiveUnit = coverage.map(\.id)
         event.defensiveUnit = returning.map(\.id)
+        if let block = BlockedPunt.resolve(punter: punter, coverage: coverage, returning: returning, help: help, spot: spot,
+                                           kickingClub: rosters[side].club.id, receivingClub: rosters[receiver].club.id,
+                                           seed: blockStream) {
+            settleBlockedPunt(block, punter: punter, event: &event)
+            return
+        }
         let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         // The punting staff judges the returner through its film read.
@@ -1724,17 +1854,6 @@ public struct FootballGame {
             return
         }
         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
-        // The receiving staff's film shows the gunners as the punting coordinator has taught them, so its
-        // read carries the same technique lift the coverage unit plays with.
-        let coached = rosters[side].club.plan.specialTeamsTechnique
-        let receivingRead = rosters[receiver].club.plan.opponentRead
-        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
-                                           aggression: rosters[receiver].club.plan.aggression,
-                                           read: { gunner in
-                                               guard var seen = receivingRead?[gunner.id] else { return gunner.skills }
-                                               seen.technique = min(100, max(0, seen.technique + coached))
-                                               return seen
-                                           }, filmWeight: rosters[receiver].club.plan.returnFilmWeight, seed: random.state)
         let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
         let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
         let landingX = kickSide * (80.0 / 3.0 - placed.room)
@@ -1762,10 +1881,12 @@ public struct FootballGame {
             } else {
                 event.detail = "\(punter.name)’s punt rolled dead at \(field)."
             }
-            changePossession(at: loose.spot == 0 ? 20 : loose.spot)
+            let dead = loose.spot == 0 ? 20 : loose.spot
+            changePossession(at: jamHold(release, deadSpot: dead, players: returning, event: &event) ?? dead)
             return
         }
-        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk)
+        let callsFair = release.shouldSignal(at: start, risk: runner.style.risk,
+                                             misread: PuntRelease.misread(awareness: runner.skills.awareness, seed: random.state))
         if let muff = PuntMuff.field(at: start, receiver: runner, teammate: teammate, gunner: gunner,
                                      space: space, fairSignal: callsFair, seed: random.state) {
             event.puntChart?.muff = muff
@@ -1791,13 +1912,13 @@ public struct FootballGame {
             event.puntFairCatch = PuntFairCatch(receiverID: runner.id, gunnerID: gunner.id)
             let field = start == 50 ? "midfield" : (start < 50 ? "his own \(start)" : "the opponent’s \(100 - start)")
             event.detail = "\(runner.name) called for a fair catch at \(field) with \(gunner.name) closing."
-            changePossession(at: start)
+            changePossession(at: jamHold(release, deadSpot: start, players: returning, event: &event) ?? start)
             return
         }
         let escape = chance(0.025 + (runner.skills.speed - gunner.skills.speed) * 0.003 + runSpace * 0.002)
         // Beating the first gunner sends the runner on an angle; the same single draw as before.
         let outwardSlope = random.unit() < escape ? random.unit() * 0.65 : nil
-        var gain = max(1 - start, min(landing, Int((4 + runSpace * 0.55 + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
+        var gain = max(1 - start, min(landing, Int((PuntRelease.openingRun(space: runSpace) + (runner.skills.speed - pursuit(gunner)) * 0.20).rounded())))
         var tackler: Athlete? = gunner
         // Who the return placed near the tackle, for a ball knocked loose there.
         let otherGunner = coverage[leftArrived ? 3 : 2]
@@ -1829,6 +1950,23 @@ public struct FootballGame {
             let across = next.heading * (outwardSlope * Double(min(gain, finish.coverContact) - firstGain)
                 + finish.slope * Double(max(0, gain - finish.coverContact)))
             width = min(26.17, max(-26.17, next.escapeWidth + across))
+        } else if gain < landing {
+            // The gunner still has to make the tackle where he meets the runner (#591).
+            let firstGain = gain
+            let contact = PuntFirstTackle.resolve(runner: runner, gunner: gunner, space: runSpace, openingGain: gain,
+                                                  seed: random.state)
+            gain = max(1 - start, min(landing, contact.yards))
+            if contact.slipped {
+                let next = PuntPursuit.nextCover(runner: runner, beaten: gunner, coverage: coverage, returning: returning,
+                                                 space: runSpace, landingX: landingX, firstGain: firstGain, outwardSlope: 0,
+                                                 release: release, seed: random.state)
+                tackler = next.pursuer
+                event.puntChart?.pursuit = PuntPursuit(beatenGunnerID: gunner.id, tacklerID: gain < landing ? next.pursuer.id : nil)
+                foulBlocker = next.blocker
+                foulPursuer = next.pursuer
+                nearby = PuntReturnStrip.Nearby(missed: [(gunner, Double(gain - firstGain))])
+                nearby.shed = next.blocker
+            }
         }
         event.returnerID = runner.id
         event.returnYards = gain
@@ -1839,8 +1977,10 @@ public struct FootballGame {
             PuntReturnStrip.resolve(runner: runner, tackler: $0, spot: end, width: width, slope: slope,
                                     nearby: nearby, seed: random.state)
         } : nil
-        let flag = loose == nil ? KickReturnFoul.onReturn(from: start, yards: gain, blocker: foulBlocker,
-                                                          pursuer: foulPursuer, tackler: tackler, seed: random.state) : nil
+        // A hold at the line happened before the catch, so it comes ahead of anything on the return itself.
+        let flag = loose == nil ? KickReturnFoul.onJam(release, deadSpot: start, seed: random.state)
+            ?? KickReturnFoul.onReturn(from: start, yards: gain, blocker: foulBlocker,
+                                       pursuer: foulPursuer, tackler: tackler, seed: random.state) : nil
         if let flag {
             applyKickReturnFoul(flag, caughtAt: start, returned: gain, players: returning + coverage, event: &event)
             if flag.kind.receivingTeamFouled {
@@ -1903,6 +2043,42 @@ public struct FootballGame {
             } else {
                 changePossession(at: block.defensiveStart)
             }
+        }
+    }
+
+    private mutating func settleBlockedPunt(_ block: PuntBlock, punter: Athlete, event: inout PlayEvent) {
+        event.puntBlock = block
+        event.yards = block.crossedLine ? block.looseSpot - spot : 0
+        let names = (rosters[0].healthy + rosters[1].healthy).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+        let name = { (id: Int?) in id.flatMap { names[$0] } ?? "A teammate" }
+        event.detail = "\(name(block.blockerID)) blocked \(punter.name)'s punt."
+        let kickingSide = side
+        if block.crossedLine {
+            event.detail += " The ball fell past the line, and the return team took over."
+            changePossession(at: block.receivingStart)
+        } else if block.touchdown {
+            event.detail += block.returnYards > 0
+                ? " \(name(block.recovererID)) scooped it and returned it \(block.returnYards) yards for a touchdown."
+                : " \(name(block.recovererID)) fell on it in the end zone for a touchdown."
+            touchdown(for: 1 - kickingSide, event: &event)
+        } else if block.safety {
+            event.detail += block.recovererID == nil ? " The ball went out of the end zone." : " \(name(block.recovererID)) fell on it in the end zone."
+            score(2, for: 1 - kickingSide, event: &event)
+            event.detail += " Safety."
+            changePossession()
+            pendingKickoff = .safety
+        } else if block.recovererID == nil {
+            event.detail += " The ball went out of bounds at the \(yardLine(block.looseSpot)). Turnover on downs."
+            changePossession(at: block.receivingStart)
+        } else if block.recoveringClubID == rosters[kickingSide].club.id {
+            event.detail += " \(name(block.recovererID)) fell on it at the \(yardLine(block.looseSpot)). Turnover on downs."
+            changePossession(at: block.receivingStart)
+        } else if block.returnYards == 0 {
+            event.detail += " \(name(block.recovererID)) fell on it at the \(yardLine(block.looseSpot))."
+            changePossession(at: block.receivingStart)
+        } else {
+            event.detail += " \(name(block.recovererID)) recovered and returned it \(block.returnYards) yards."
+            changePossession(at: block.receivingStart)
         }
     }
 
@@ -2062,6 +2238,16 @@ public struct FootballGame {
         seconds = max(0, seconds - random.integer(5...12))
     }
 
+    /// A hold at the line on a punt nobody returned: the receiving team starts ten yards back from where the kick
+    /// ended, or half the distance to its goal. Returns the new spot, or nil without a flag.
+    private func jamHold(_ release: PuntRelease, deadSpot: Int, players: [Athlete], event: inout PlayEvent) -> Int? {
+        guard let flag = KickReturnFoul.onJam(release, deadSpot: deadSpot, seed: random.state) else { return nil }
+        event.kickReturnFoul = flag
+        let offender = players.first { $0.id == flag.offenderID }.map { " on \($0.name)" } ?? ""
+        event.detail += " \(flag.kind.call)\(offender). The receiving team starts at its own \(flag.enforcedSpot)."
+        return flag.enforcedSpot
+    }
+
     private func applyKickReturnFoul(_ flag: KickReturnFoul, caughtAt start: Int, returned yards: Int,
                                     players: [Athlete], event: inout PlayEvent) {
         event.kickReturnFoul = flag
@@ -2162,6 +2348,7 @@ public struct FootballGame {
     private mutating func resetSeries(at yard: Int) {
         openingDriveSnap = true
         seriesBackID = nil
+        seriesRest = nil
         spot = min(99, max(1, yard))
         down = 1
         lineToGain = min(100, spot + 10)
@@ -2265,8 +2452,14 @@ extension FootballGame {
         return sideline.unit() < chance
     }
 
-    static func needsSideline(quarter: Int, seconds: Int, margin: Int) -> Bool {
-        seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0))
+    static func needsSideline(quarter: Int, seconds: Int, margin: Int, playoff: Bool = false) -> Bool {
+        seconds <= 120 && (quarter == 2 || (quarter >= 4 && margin < 0) || tiedOvertimeChase(quarter: quarter, margin: margin, playoff: playoff))
+    }
+
+    /// A regular-season overtime ends in a tie when its period runs out, so the club with the ball in a tied game is
+    /// racing the clock as a trailing club is at the end of the fourth quarter (#375). A postseason period never ends a game.
+    static func tiedOvertimeChase(quarter: Int, margin: Int, playoff: Bool) -> Bool {
+        quarter >= 5 && !playoff && margin == 0
     }
 }
 

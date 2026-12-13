@@ -142,10 +142,13 @@ struct AlmanacPeople {
 extension LeagueHistoryReader {
     func almanacPeople(in game: Career, players: [Int]) -> AlmanacPeople {
         guard !Task.isCancelled, !players.isEmpty else { return .none }
-        let people = game.currentPersonnel()
+        return almanacPeople(in: game, active: game.currentPersonnel(for: Set(players)))
+    }
+
+    func almanacPeople(in game: Career, active people: [Int: (player: Athlete, club: Int)]) -> AlmanacPeople {
         var chips: [Int: String] = [:], clubs: [Int: Int] = [:]
-        for id in Set(players) {
-            guard let entry = people[id] else { continue }
+        for (id, entry) in people {
+            guard !Task.isCancelled else { return .none }
             clubs[id] = entry.club
             if let observer = game.userClub {
                 chips[id] = game.marketLine(for: entry.player, observer: observer).range
