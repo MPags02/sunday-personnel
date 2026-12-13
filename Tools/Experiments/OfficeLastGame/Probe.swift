@@ -58,7 +58,7 @@ struct OfficeLastGameProbe {
             .init(name: "Legacy film without a box score", career: archive, source: .film(oldScoreOnly)),
             .init(name: "Saved box score alone", career: archive, source: .book(saved, book)),
         ]
-        let results = try await compare(scenarios)
+        let results = await compare(scenarios)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         print(String(decoding: try encoder.encode(results), as: UTF8.self))
@@ -71,7 +71,7 @@ struct OfficeLastGameProbe {
         return try disk.resume(career.id).career
     }
 
-    private static func compare(_ scenarios: [Scenario]) async throws -> [Measurement] {
+    private static func compare(_ scenarios: [Scenario]) async -> [Measurement] {
         var report: [Measurement] = []
         for scenario in scenarios {
             var originalTimes: [Double] = []
@@ -83,26 +83,30 @@ struct OfficeLastGameProbe {
             for index in 0..<pairs {
                 let original: PreviousGameSheet
                 let preview: LastGamePreview
+                let originalTime, previewTime: Double
                 if index.isMultiple(of: 2) {
-                    (original, originalTimes) = await timed(appendingTo: originalTimes) {
+                    (original, originalTime) = await timed {
                         await PreviousGameSheetReader.shared.sheet(for: scenario.source, in: scenario.career)!
                     }
-                    (preview, previewTimes) = await timed(appendingTo: previewTimes) {
+                    (preview, previewTime) = await timed {
                         await GameSheetReader.shared.lastGame(for: scenario.source, in: scenario.career)!
                     }
                 } else {
-                    (preview, previewTimes) = await timed(appendingTo: previewTimes) {
+                    (preview, previewTime) = await timed {
                         await GameSheetReader.shared.lastGame(for: scenario.source, in: scenario.career)!
                     }
-                    (original, originalTimes) = await timed(appendingTo: originalTimes) {
+                    (original, originalTime) = await timed {
                         await PreviousGameSheetReader.shared.sheet(for: scenario.source, in: scenario.career)!
                     }
                 }
+                originalTimes.append(originalTime)
+                previewTimes.append(previewTime)
                 let originalLeaders = original.topPerformers.map { Leader(original.person($0.id, in: scenario.career)) }
                 precondition(preview.leaders.map(Leader.init) == originalLeaders, scenario.name)
                 precondition(preview.quarterLabels == original.quarterLabels &&
                              preview.awayQuarters == original.quarterPoints(for: original.awayID) &&
                              preview.homeQuarters == original.quarterPoints(for: original.homeID), scenario.name)
+                if scenario.name == "Current game with overtime" { precondition(preview.quarterLabels.last == "OT") }
                 leaders = preview.leaders.map(\.id)
                 originalScoutingReads = (original.away + original.home).filter { $0.range != nil }.count
                 previewScoutingReads = preview.leaders.filter { $0.range != nil }.count
@@ -117,12 +121,10 @@ struct OfficeLastGameProbe {
         return report
     }
 
-    private static func timed<T>(appendingTo times: [Double], _ load: () async -> T) async -> (T, [Double]) {
+    private static func timed<T>(_ load: () async -> T) async -> (T, Double) {
         let started = DispatchTime.now().uptimeNanoseconds
         let value = await load()
-        var measured = times
-        measured.append(Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
-        return (value, measured)
+        return (value, Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
     }
 
     private static func median(_ numbers: [Double]) -> Double {

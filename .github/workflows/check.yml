@@ -1,6 +1,11 @@
 name: Measure the Office Last Game reader
 on:
   workflow_dispatch:
+    inputs:
+      comparison_only:
+        type: boolean
+        description: Skip the iPhone job when retrying the timing proof
+        default: false
 permissions:
   contents: read
 env:
@@ -46,6 +51,7 @@ jobs:
           if-no-files-found: error
           retention-days: 5
   iphone:
+    if: ${{ !inputs.comparison_only }}
     runs-on: macos-26
     timeout-minutes: 75
     steps:

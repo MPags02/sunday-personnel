@@ -27,7 +27,8 @@ baseline = re.sub(r"\bGameSheet(?=\b|Reader\b)", "PreviousGameSheet", baseline)
 (destination / "PreviousGameSheet.swift").write_text("import Foundation\n" + baseline)
 
 source = Path("App/BroadcastRoom.swift").read_text()
+line = source.index("extension PlayerLine {")
+line_end = source.index("// MARK: - Pieces", line)
 start = source.index("struct BroadcastPerson: Identifiable {")
 end = source.index("struct PersonRow: View {", start)
-portrait = "struct PlayerPortrait { init(career: UUID, player: Int, affiliation: String, away: Bool) {} }\n"
-(destination / "BroadcastPerson.swift").write_text("import Foundation\n" + portrait + source[start:end])
+(destination / "BroadcastPerson.swift").write_text("import Foundation\n" + source[line:line_end] + source[start:end])
