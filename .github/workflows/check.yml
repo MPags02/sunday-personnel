@@ -21,8 +21,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "$BASE"
-          git diff --exit-code "$BASE" HEAD -- Sources/PersonnelCore/Football/GameRecord.swift \
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$BASE"
+          git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code "$BASE" HEAD -- Sources/PersonnelCore/Football/GameRecord.swift \
             Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
           SWIFT_DETERMINISTIC_HASHING=1 swift test -c release --jobs 3 \
             --filter 'CarryThroughContactTests|RunFrontContactTests|RunPursuitFinishTests|RunFitArrivalTests|RunArrivalAssistTests|ContactFumbleTests|LinebackerRunFitTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
@@ -40,9 +40,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "$BASE"
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$BASE"
           path=Sources/PersonnelCore/Football/RunRead.swift
-          git show "$BASE:$path" > "$path"
+          git -c safe.directory="$GITHUB_WORKSPACE" show "$BASE:$path" > "$path"
           log="$RUNNER_TEMP/original-travel-mutation.log"
           testname=testFittedTacklePowerScalesTravelFromTheRelativeMatchup
           if SWIFT_DETERMINISTIC_HASHING=1 swift test -c release --jobs 3 --filter "$testname" > "$log" 2>&1; then
