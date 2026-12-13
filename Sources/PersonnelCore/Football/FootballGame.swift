@@ -515,6 +515,7 @@ public struct FootballGame {
                     && defenders.club.plan.stopBeforePunt(secondsAtWhistle: atWhistle,
                         expectedStart: strength.puntFlight(for: attackers.specialist(.p), toGoal: 100 - spot).expectedReceivingStart,
                         kicker: Placekicking(defenders.placekicker, roof: roof), margin: -margin, opponentTimeouts: timeouts[side])
+                    && offenseShowsPuntUnit(atWhistle: atWhistle, margin: margin, kicker: nextKicker)
                 // Earlier in the series the defense can buy its own drive before the half (#405): when the offense must
                 // punt or settle for a kick within the downs its timeouts cover, and only a stopped clock leaves the reply
                 // enough time, it stops it now.
@@ -664,6 +665,19 @@ public struct FootballGame {
     /// (Rule 16: the fourth quarter's timing provisions apply).
     static func afterTwoMinuteWarning(quarter: Int, playoff: Bool, seconds: Int) -> Bool {
         endsHalf(quarter: quarter, playoff: playoff) && seconds <= 120
+    }
+
+    /// Before spending time on a fourth-and-long near halftime, the receiving coach sees which
+    /// unit the offense would send out if the clock stopped at this whistle.
+    private func offenseShowsPuntUnit(atWhistle: Int, margin: Int, kicker: Placekicking) -> Bool {
+        guard atWhistle > 8 else { return false }
+        let offense = rosters[side], defense = rosters[1 - side]
+        // The next snap uses this same call and draw if the timeout keeps the clock here.
+        var fourthDownCall = random
+        let choice = kicker.longFourthDown(spot: spot, toGo: lineToGain - spot, quarter: quarter,
+            seconds: atWhistle, scoreMargin: margin, timeouts: timeouts[side], offense: offense,
+            defense: defense, staff: offense.club.plan, draw: fourthDownCall.unit())
+        return choice != .offense && (choice == .punt || 117 - spot > kicker.range)
     }
 
     /// After a stop that leaves the offense facing `down`, the defense needs one timeout for this whistle and one for
