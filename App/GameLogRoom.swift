@@ -62,6 +62,12 @@ struct PlayerGameLogRoom: View {
         let year, week, completedSeasons, player: Int
     }
 
+    private struct SeasonMenuRequest: Equatable {
+        let career: UUID
+        let year, completedSeasons, player, opened: Int
+        let hasCurrentStats: Bool
+    }
+
     let game: Career
     let source: Source
     @State private var playoffs: Bool
@@ -71,6 +77,7 @@ struct PlayerGameLogRoom: View {
     @State private var playoffSeason: Int?
     @State private var loaded: (Request, Contents)?
     @State private var loadedPlayoffs: (request: PlayoffRequest, record: PlayerPlayoffRecord)?
+    @State private var loadedSeasons: (request: SeasonMenuRequest, years: [Int])?
 
     init(game: Career, source: Source, playoffs: Bool = false) {
         self.game = game
@@ -82,15 +89,6 @@ struct PlayerGameLogRoom: View {
     private var shown: Source {
         if case let .athlete(athlete, season) = source { return .athlete(athlete, season: pickedSeason ?? season) }
         return source
-    }
-
-    /// The seasons the picker offers: every season the player has a line for, newest first.
-    private var seasons: [Int] {
-        guard case let .athlete(athlete, season) = source else { return [] }
-        var years = Set(game.priorSeasons(athlete.id).map(\.year))
-        years.insert(season)
-        if game.statistics[athlete.id] != nil { years.insert(game.year) }
-        return years.sorted(by: >)
     }
 
     var body: some View {
@@ -116,11 +114,23 @@ struct PlayerGameLogRoom: View {
                         }
                     }
                     .accessibilityIdentifier("player-playoff-period")
-                } else if case let .athlete(_, opened) = source {
+                } else if case let .athlete(athlete, opened) = source {
+                    let menu = SeasonMenuRequest(career: game.id, year: game.year,
+                                                 completedSeasons: game.history.count, player: athlete.id,
+                                                 opened: opened, hasCurrentStats: game.statistics[athlete.id] != nil)
+                    let years = loadedSeasons?.request == menu ? loadedSeasons?.years : nil
                     Picker("Season", selection: Binding(get: { pickedSeason ?? opened }, set: { pickedSeason = $0 })) {
-                        ForEach(seasons, id: \.self) { year in Text(String(year)).tag(year) }
+                        ForEach(years ?? [pickedSeason ?? opened], id: \.self) { year in Text(String(year)).tag(year) }
                     }
                     .accessibilityIdentifier("game-log-season")
+                    .disabled(years == nil)
+                    .task(id: menu) {
+                        guard loadedSeasons?.request != menu,
+                              let choices = await LeagueHistoryReader.shared.gameLogYears(in: game, player: menu.player,
+                                                                                         openingSeason: menu.opened),
+                              !Task.isCancelled else { return }
+                        loadedSeasons = (menu, choices)
+                    }
                 }
             }
             if playoffs {
@@ -269,6 +279,15 @@ struct PlayerPlayoffsRoom: View {
 }
 
 private extension LeagueHistoryReader {
+    /// The seasons the picker offers: every season the player has a line for, newest first.
+    func gameLogYears(in game: Career, player: Int, openingSeason: Int) -> [Int]? {
+        guard !Task.isCancelled else { return nil }
+        var years = Set(game.priorSeasons(player).map(\.year))
+        years.insert(openingSeason)
+        if game.statistics[player] != nil { years.insert(game.year) }
+        return Task.isCancelled ? nil : years.sorted(by: >)
+    }
+
     func playerPlayoffs(in game: Career, player: Int) -> PlayerPlayoffRecord? {
         try? game.playoffRecord(for: player, season: nil, checkingCancellation: Task.checkCancellation)
     }
