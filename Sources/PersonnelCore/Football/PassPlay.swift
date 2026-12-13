@@ -301,6 +301,8 @@ public struct PassMatchup {
     public var edgeWidth = 0.5
     /// Seconds the line's pass set trails the snap, as on a road silent count (#374).
     var snapDelay = 0.0
+    /// Crowd volume on this snap for a visiting offense, from 0 (none) to 1 (#374).
+    var crowdVolume = 0.0
     public var verticalReadAdjustment = 0.0
     var backReadAlignment: BackReadAlignment?
     public var safetyInRunSupport = false
@@ -572,7 +574,8 @@ public enum Passing {
         let neutral = 0.59 + (routeSkills.technique - 70) * 0.013 + (routeSkills.speed - 70) * speedWeight
             - (deep && matchup.shell == .quarters ? 0.12 : 0) - max(0, Double(20 - matchup.yardsToGoal) / 20) * 0.21
         let separation = chance(neutral + (70 - cover.technique) * 0.013 + (70 - cover.speed) * speedWeight
-                                + matchup.coverageLearning * 0.009)
+                                + matchup.coverageLearning * 0.009
+                                - CrowdNoise.readLoss(volume: matchup.crowdVolume, passer: qb, receiver: route.receiver))
         let lead = pressure >= ready ? separation - draw.unit() : 0
         let helperInLane = matchup.bracket?.inThrowingLane(for: route.receiver, airYards: targetDepth,
                                                            readTime: ready, seed: seed) == true
@@ -677,7 +680,8 @@ public enum Passing {
         let baseSeparation = neutralSeparation + (70 - cover) * 0.009
             + cornerGamble * (deep ? (matchup.shell == .quarters ? 0.06 : 0.23) : -0.18)
         let safetyStep = deep && matchup.safetyInRunSupport ? 0.14 : 0.0
-        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0))
+        let separation = chance(baseSeparation + safetyStep + (hot ? HotAnswer.laneBonus(matchup.duties) : 0)
+            - CrowdNoise.readLoss(volume: matchup.crowdVolume, passer: qb, receiver: receiver))
         let bracketClosedFirst = matchup.screen == nil && matchup.bracket?.inThrowingLane(for: receiver,
             airYards: targetDepth, readTime: routeTiming, seed: seed) == true
         var eyes = RandomSource(seed: seed ^ 0x4e1f6a2d9b7c3085)
@@ -763,7 +767,7 @@ public enum Passing {
             let width = duel.rusher.style.vertical
             let own = farDraw.unit()
             let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own)
-                - overload - (width - 0.5) * 0.40
+                - overload - (width - 0.5) * 0.40 - matchup.snapDelay
             // His side splits the short and long paths with the defensive tackle beside him, as the near side
             // does in RushClocks. That tackle's own rush is not charted yet, so only the edge's share is applied.
             let path = max(0, (farDraw.unit() - 0.62) * 3.5)
@@ -780,7 +784,9 @@ public enum Passing {
             let side = leverage.unit()
             var duelDraw = RandomSource(seed: seed ^ 0x7d3c2b1a9e8f6051)
             let own = duelDraw.unit()
+            // The whole visiting line sets a step late into crowd noise (#374).
             let clock = rushArrival(protection: duel.protection, rush: duel.rush, draw: sharedPlay ? protectionDraw : own) - overload
+                - matchup.snapDelay
             let path = max(0, (0.62 - side) * 3.5)
             let run = RushApproach.firstApproach(width: 1.1, depth: depth, rusher: duel.rusher, seed: seed ^ 0x4b9e)
             secondRan = run >= clock + path
