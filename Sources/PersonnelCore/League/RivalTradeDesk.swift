@@ -119,17 +119,32 @@ extension Career {
                               reason: "The \(club.name) front office added \(position.rawValue) depth before the draft.")
     }
 
-    /// The players a rival front office would ask about for a need, best first: its staff read of each one, less
-    /// salary. Each must beat the need's minimum and the staff read of the best free agent it could afford instead.
+    /// The staff must prefer a trade target to the best free agent it could sign instead.
+    func rivalTradeMinimumGrade(for need: RivalTradeNeed, in market: LeagueMarket) -> Int {
+        let buyer = clubs[need.club]
+        let room = max(0, signingRoom(market, club: buyer, signing: need.position))
+        let margin = need.purpose == .cover ? 5 : 3
+        let absentAlternative = 40
+        let fallbackCanRaiseThreshold = need.minimumGrade < absentAlternative + margin
+        var ranked = market.freeAgents.compactMap { player -> (player: Athlete, grade: Int)? in
+            guard player.position == need.position, player.weeksOut == 0,
+                  need.purpose != .successor || player.age <= 26 else { return nil }
+            let grade = staffGrade(of: player, for: buyer.id)
+            // A lower read still matters when an empty market would otherwise raise the threshold.
+            guard fallbackCanRaiseThreshold || grade + margin > need.minimumGrade else { return nil }
+            return (player, grade)
+        }
+        ranked.sort { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }
+        let freeCover = ranked.first { evaluation(of: $0.player, for: buyer.id).estimate <= room }?.grade ?? absentAlternative
+        return max(need.minimumGrade, freeCover + margin)
+    }
+
+    /// The players a rival front office would ask about for a need, best first: its staff read of each one, less salary.
     func rivalTradeTargets(for need: RivalTradeNeed, excluding committed: Set<Int>) -> [(club: Int, player: Athlete, score: Int)] {
         guard let market else { return [] }
         let buyer = clubs[need.club]
         let pos = need.position
-        let room = signingRoom(market, club: buyer, signing: pos)
-        let freeAgents = market.freeAgents.filter { $0.position == pos && $0.weeksOut == 0 && (need.purpose != .successor || $0.age <= 26) }
-        let freeCover = freeAgents.filter { evaluation(of: $0, for: buyer.id).estimate <= max(0, room) }
-            .map { staffGrade(of: $0, for: buyer.id) }.max() ?? 40
-        let minimum = max(need.minimumGrade, freeCover + (need.purpose == .cover ? 5 : 3))
+        let minimum = rivalTradeMinimumGrade(for: need, in: market)
         var targets: [(club: Int, player: Athlete, score: Int)] = []
         for seller in clubs where seller.id != buyer.id && !committed.contains(seller.id) {
             let healthy = seller.depth(at: pos).filter { $0.weeksOut == 0 }

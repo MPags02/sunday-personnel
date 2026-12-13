@@ -107,6 +107,58 @@ final class RivalTradeDeskTests: XCTestCase {
         XCTAssertNil(game.rivalOffer(for: need, excluding: []))
     }
 
+    func testTradeThresholdUsesHighestAffordableScoutedGradeAndPreservesTheFallback() throws {
+        var (game, _, buyer) = try shortAtTackle()
+        game.market?.phase = .freeAgency
+        game.market?.dead[buyer] = []
+        let club = game.clubs[buyer]
+        for player in club.players {
+            game.market?.contracts[player.id] = try Deal(annual: 1_000, years: 1, guaranteed: 1_000, shape: .even)
+        }
+        func tackle(_ id: Int, level: Double) -> Athlete {
+            Athlete(id: id, name: "Free agent \(id)", position: .ot, age: 25,
+                    skills: Skills(power: level, speed: level, technique: level, awareness: level, hands: level, stamina: level),
+                    style: club.players[0].style)
+        }
+        let low = tackle(80_001, level: 30)
+        let elite = tackle(80_002, level: 94)
+        let affordable = tackle(80_003, level: 65)
+        let lowRead = game.staffGrade(of: low, for: buyer)
+        let affordableRead = game.staffGrade(of: affordable, for: buyer)
+        XCTAssertLessThan(lowRead, 40)
+        XCTAssertLessThan(lowRead, affordableRead)
+        XCTAssertGreaterThan(game.staffGrade(of: elite, for: buyer), affordableRead)
+        let price = game.evaluation(of: affordable, for: buyer).estimate
+        XCTAssertLessThan(game.evaluation(of: low, for: buyer).estimate, price)
+        XCTAssertGreaterThan(game.evaluation(of: elite, for: buyer).estimate, price)
+
+        func need(_ purpose: RivalTradeNeed.Purpose, floor: Int = 35) -> RivalTradeNeed {
+            RivalTradeNeed(club: buyer, position: .ot, purpose: purpose, priority: 0, minimumGrade: floor, reason: "")
+        }
+        let initial = try XCTUnwrap(game.market)
+        let unconstrained = game.signingRoom(initial, club: club, signing: .ot)
+        XCTAssertGreaterThan(unconstrained, price)
+        game.market?.dead[buyer] = [unconstrained - price]
+        game.market?.freeAgents = [low, elite, affordable]
+        let tight = try XCTUnwrap(game.market)
+        XCTAssertEqual(game.signingRoom(tight, club: club, signing: .ot), price)
+        XCTAssertEqual(game.rivalTradeMinimumGrade(for: need(.cover), in: tight), affordableRead + 5)
+
+        var old = affordable
+        old.age = 30
+        var injured = affordable
+        injured.weeksOut = 2
+        for unavailable in [old, injured] {
+            game.market?.freeAgents = [elite, unavailable, low]
+            XCTAssertEqual(game.rivalTradeMinimumGrade(for: need(.successor), in: try XCTUnwrap(game.market)), max(35, lowRead + 3))
+        }
+
+        game.market?.freeAgents = []
+        let empty = try XCTUnwrap(game.market)
+        XCTAssertEqual(game.rivalTradeMinimumGrade(for: need(.cover), in: empty), 45)
+        XCTAssertEqual(game.rivalTradeMinimumGrade(for: need(.cover, floor: 65), in: empty), 65)
+    }
+
     func testHealthyPracticeTackleTakesAnOpenJobBeforeAClubCalls() throws {
         var (game, _, rival) = try shortAtTackle()
         let candidates = try XCTUnwrap(game.market?.freeAgents.filter { $0.position == .ot }.prefix(2))
