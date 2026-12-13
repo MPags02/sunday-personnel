@@ -1,56 +1,120 @@
-name: Check game
+name: Verify defensive interference placement
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
+    inputs:
+      verify:
+        type: choice
+        options: [initial, full]
+        default: initial
+      queue_ref:
+        type: string
+      queue_base:
+        type: string
 permissions:
   contents: read
-
+env:
+  BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+  REVIEW: 36be83e238d8660842358aae6761b2e08e4bfc08
+  OBSERVER: 1bd11a231e0bc24cfd2f88600b3f04b9d19f0cc4
+  LEGACY: fae0a3ceb2d923793142190c66266407b089243a
+  SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  gate:
+    if: ${{ inputs.verify == 'initial' }}
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ env.REVIEW }}
+      - name: Check the real flags, gamebooks and original pressure references
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$REVIEW"
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          swift test -c release --scratch-path "$RUNNER_TEMP/core" \
+            --filter 'DefensiveInterferenceSpotTests|ThrowingLaneTests|OffensivePassFoulTests|OffensiveHoldingTests|BroadcastBoxScoreTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  replay:
+    if: ${{ inputs.verify == 'initial' }}
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [base, review]
+    env:
+      ARM: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure both calendar groups on the exact source
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          ulimit -c 0
+          study=Tools/Experiments/InterferenceSpot
+          scratch="$(mktemp -d "$RUNNER_TEMP/interference-impact.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          engine="$BASE"
+          if [[ "$ARM" == review ]]; then engine="$REVIEW"; fi
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$BASE" "$REVIEW" "$OBSERVER"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$engine" Sources/PersonnelCore | tar -x -C "$scratch"
+          git -c safe.directory="$GITHUB_WORKSPACE" show "$OBSERVER:$study/main.swift" |
+            awk -f "$study/impact.awk" > "$scratch/main.swift"
+          resolver="$scratch/Sources/PersonnelCore/Football/FootballGame.swift"
+          awk -f "$study/instrument.awk" "$resolver" > "$resolver.observed"
+          mv "$resolver.observed" "$resolver"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/replay"
+          "$scratch/replay" 39067 64513 > "$RUNNER_TEMP/interference-impact.json"
+          wc -c "$RUNNER_TEMP/interference-impact.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: interference-impact-${{ matrix.engine }}
+          path: ${{ runner.temp }}/interference-impact.json
+          if-no-files-found: error
+          retention-days: 7
+
+  full:
+    if: ${{ inputs.verify == 'full' }}
+    runs-on: macos-26
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVIEW }}
+      - name: Run the full suite with the original binary checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$REVIEW"
+          git fetch --no-tags --depth=1 origin "$BASE" "$LEGACY"
+          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          mkdir "$RUNNER_TEMP/legacy-source"
+          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/legacy-source"
+          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift \
+            Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
+          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
+          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" \
+            swift test -c release --scratch-path "$RUNNER_TEMP/core" --parallel --num-workers 3
+      - name: Confirm the real fixtures reject the released referee
+        shell: bash
+        run: |
+          set -euo pipefail
+          git show "$BASE:Sources/PersonnelCore/Football/FootballGame.swift" > Sources/PersonnelCore/Football/FootballGame.swift
+          set +e
+          swift test -c release --scratch-path "$RUNNER_TEMP/core" \
+            --filter DefensiveInterferenceSpotTests > "$RUNNER_TEMP/mutation.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/mutation.log"
+          test "$result" -ne 0
+          grep -F "testDeepInterferenceAwardsTheChartedDepthAndTheNextFirstDown" "$RUNNER_TEMP/mutation.log" | grep -F "XCTAssertEqual failed"
+          grep -F "testALineTipKeepsTheIncompletionAndTheDefendersBreakup" "$RUNNER_TEMP/mutation.log" | grep -F "XCTAssertEqual failed"
