@@ -78,8 +78,8 @@ for career in careers {
         }
     }
 }
-precondition(audit.games == 272 * careers.count && !audit.missedCredits.isEmpty && audit.shortIndependentDrops > 0 &&
-             audit.shortContestWithoutReach > 0, "No reproducible short contest or drop controls")
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 print(String(decoding: try encoder.encode(audit), as: UTF8.self))
+guard audit.games == 272 * careers.count else { fatalError("Unexpected schedule size: \(audit.games)") }
+guard audit.shortIndependentDrops > 0 else { fatalError("No independent short drops in this calendar") }

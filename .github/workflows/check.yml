@@ -26,11 +26,12 @@ jobs:
           resolver="$scratch/Sources/PersonnelCore/Football/PassPlay.swift"
           awk -f "$study/instrument.awk" "$resolver" > "$resolver.observed"
           mv "$resolver.observed" "$resolver"
-          swiftc -O -whole-module-optimization -swift-version 5 \
+          swiftc -Onone -whole-module-optimization -swift-version 5 \
             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/main.swift" -o "$scratch/replay"
           "$scratch/replay" 39067 64513 | tee "$RUNNER_TEMP/short-catch-fixtures.json"
           "$scratch/replay" 39067 | tee "$RUNNER_TEMP/first-calendar-repeat.json"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: short-catch-fixtures
           path: |
