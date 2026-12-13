@@ -37,9 +37,8 @@ within the existing one-yard limit, and recorded one automatic first down per fl
 Both arms repeated 272 complete gamebooks with observation disabled.
 
 The revised placement can change the next series, so the paired outcome differences include
-subsequent game situations. The original and revised scores matched in 389 games. The
-review does not replace the existing referee trigger with a contact model and does not
-address the remaining overall frequency gap in issue #337.
+subsequent game situations. The original and revised scores matched in 389 games. Contact-based
+eligibility and the overall frequency gap remain open in issue #337.
 
 ## Evidence
 

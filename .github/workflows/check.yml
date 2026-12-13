@@ -4,7 +4,7 @@ on:
     inputs:
       verify:
         type: choice
-        options: [initial, full]
+        options: [initial, full, queue]
         default: initial
       queue_ref:
         type: string
@@ -118,3 +118,28 @@ jobs:
           test "$result" -ne 0
           grep -F "testDeepInterferenceAwardsTheChartedDepthAndTheNextFirstDown" "$RUNNER_TEMP/mutation.log" | grep -F "XCTAssertEqual failed"
           grep -F "testALineTipKeepsTheIncompletionAndTheDefendersBreakup" "$RUNNER_TEMP/mutation.log" | grep -F "XCTAssertEqual failed"
+
+  projected:
+    if: ${{ inputs.verify == 'queue' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      QUEUE_REF: ${{ inputs.queue_ref }}
+      QUEUE_BASE: ${{ inputs.queue_base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.QUEUE_REF }}
+      - name: Check the projected queue and original pressure references
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$QUEUE_REF"
+          git fetch --no-tags --depth=1 origin "$QUEUE_BASE" "$REVIEW"
+          git diff --exit-code "$QUEUE_BASE" "$QUEUE_REF" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          test "$(git rev-parse "$REVIEW:Tests/PersonnelCoreTests/DefensiveInterferenceSpotTests.swift")" = \
+               "$(git rev-parse "HEAD:Tests/PersonnelCoreTests/DefensiveInterferenceSpotTests.swift")"
+          swift test -c release --scratch-path "$RUNNER_TEMP/queue-core" \
+            --filter 'DefensiveInterferenceSpotTests|ThrowingLaneTests|OffensivePassFoulTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
