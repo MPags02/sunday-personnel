@@ -24,11 +24,23 @@ struct CampDepth {
     }
 
     /// `pairsTightEnds`: a rival staff keeps the end who best fills the job beside its lead end second (#305).
+    /// `plansAhead`: a rival staff weighs a reserve's place by what age will take from him over the next two
+    /// seasons (#579). Its starters are still chosen on what they are today.
     init(club: GameClub, film: [Int: PlayerLine], protected: Set<Int>, returnMerit: [Int: Double] = [:],
-         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:], pairsTightEnds: Bool = false) throws {
-        let scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
+         reads: [Int: Skills] = [:], assessments: [Int: Int] = [:], pairsTightEnds: Bool = false,
+         plansAhead: Bool = false) throws {
+        var scores = Dictionary(uniqueKeysWithValues: club.players.map { p in
             (p.id, Self.score(p, club: club, film: film[p.id], read: reads[p.id], assessment: assessments[p.id]) + (returnMerit[p.id] ?? 0))
         })
+        if plansAhead {
+            let today = scores
+            for (position, group) in Dictionary(grouping: club.players, by: \.position) {
+                let ranked = group.sorted { a, b in today[a.id] != today[b.id] ? today[a.id]! > today[b.id]! : a.id < b.id }
+                for reserve in ranked.dropFirst(position.startingJobs(in: club.plan)) {
+                    scores[reserve.id]! -= Aging.reserveOutlook(age: reserve.age, position: position)
+                }
+            }
+        }
         self.scores = scores
         order = Dictionary(grouping: club.players, by: \.position).mapValues { group in
             group.sorted { a, b in
