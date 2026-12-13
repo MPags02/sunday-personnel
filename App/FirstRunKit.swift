@@ -122,11 +122,11 @@ struct SetupBarLabel: View {
     let title: String
 
     var body: some View {
-        Text(verbatim: title).font(.headline).foregroundStyle(Color.white)
+        Text(verbatim: title).font(.headline).foregroundStyle(Palette.prominentLabel)
             .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Palette.clubGreen, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Palette.primaryFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
     }
 }

@@ -918,8 +918,8 @@ private struct OfferButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         configuration.label
-            .foregroundStyle(enabled ? Color(uiColor: .systemBackground) : Color.primary)
-            .background(enabled ? Color("PitchAccent") : Color(uiColor: .systemGray5), in: shape)
+            .foregroundStyle(enabled ? Palette.prominentLabel : Color.primary)
+            .background(enabled ? Palette.primaryFill : Color(uiColor: .systemGray5), in: shape)
             .overlay { if !enabled { shape.strokeBorder(Color.secondary, lineWidth: 1) } }
             .opacity(configuration.isPressed ? 0.7 : 1)
     }

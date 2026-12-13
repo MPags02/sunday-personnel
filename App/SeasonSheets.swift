@@ -229,14 +229,14 @@ struct AdvanceSheet: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if !note.isEmpty {
                     Text(verbatim: note).scaledSystemFont(8, weight: .bold).lineLimit(1).minimumScaleFactor(0.6)
-                        .foregroundStyle(chosen ? Color.white : (deadline ? RatingTier.elite.ink : Color.secondary))
+                        .foregroundStyle(chosen ? Palette.prominentLabel : (deadline ? RatingTier.elite.ink : Color.secondary))
                 } else if let rival {
                     ClubCrest(club: rival).frame(width: 14, height: 14)
                 }
             }
-            .foregroundStyle(chosen ? Color.white : Color.primary)
+            .foregroundStyle(chosen ? Palette.prominentLabel : Color.primary)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(chosen ? Palette.clubGreen : (passed ? Color.accentColor.opacity(0.18) : Color(uiColor: .tertiarySystemFill)),
+            .background(chosen ? Palette.primaryFill : (passed ? Color.accentColor.opacity(0.18) : Color(uiColor: .tertiarySystemFill)),
                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
