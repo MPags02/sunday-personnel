@@ -95,7 +95,7 @@ struct ProspectBoardRow: View {
                         HStack(spacing: 5) {
                             ReportDots(prospect: prospect)
                             // The round leads so a long school name is what gets cut, not the round (#531).
-                            Text(verbatim: "\(prospect.projectedRound) · \(prospect.school)").font(.caption)
+                            Text(verbatim: "\(prospect.projectedRound) · Age \(prospect.athlete.age) · \(prospect.school)").font(.caption)
                                 .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         if let roleLine {

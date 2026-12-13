@@ -1074,7 +1074,7 @@ def test(engine, saves):
         assert unsigned["actions"][0]["code"] == "offer" and "careerNotes" in unsigned
         opening_offer = unsigned["actions"][0]
         assert (opening_offer["annual"], opening_offer["years"], opening_offer["fixedYears"]) == (750, 3, 3)
-        assert 0 <= opening_offer["guaranteed"] <= 250 and "Rival bids before exhibition 1" in camp_pool["subtitle"]
+        assert 0 <= opening_offer["guaranteed"] <= 250 and "Rival clubs sign undrafted rookies before preseason game 1" in camp_pool["subtitle"]
         assert unsigned["cells"][2] == "Free agent" and unsigned["reports"]["draft"][0] == "Undrafted · " + unsigned["cells"][3]
         same_player = next(r for r in send("view", screen="Free agents")["rows"] if r["key"] == unsigned["key"])
         assert same_player["reports"]["draft"] == unsigned["reports"]["draft"]
