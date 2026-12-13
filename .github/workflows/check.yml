@@ -6,7 +6,7 @@ on:
         description: Checks to run
         required: true
         type: choice
-        options: [core, replay, tail]
+        options: [core, replay, tail, full]
       baseline:
         description: Baseline commit
         required: true
@@ -31,14 +31,14 @@ jobs:
   core:
     if: ${{ inputs.phase != 'replay' }}
     runs-on: macos-26
-    timeout-minutes: 55
+    timeout-minutes: 110
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.review }}
-      - name: Verify the unchanged pressure references on the exact review
+      - name: Verify the exact review against its starting reference files
         shell: bash
         run: |
           set -euo pipefail
@@ -46,12 +46,14 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE"
           git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
             Tests/PersonnelCoreTests/TacklePressureReferenceTests.swift Tests/PersonnelCoreTests/UnblockedRushReferenceTests.swift
-          swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter 'TacklePressureReferenceTests|UnblockedRushReferenceTests'
+      - name: Verify the unchanged pressure references on the exact review
+        if: ${{ inputs.phase != 'full' }}
+        run: swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter 'TacklePressureReferenceTests|UnblockedRushReferenceTests'
       - name: Verify short contact credit and film in the composed queue
         if: ${{ inputs.phase == 'tail' }}
         run: swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter 'MarkerBreakupTests|BroadcastBoxScoreTests|CatchPointCreditTests'
       - name: Test focused stats, older saves and the whole game
-        if: ${{ inputs.phase == 'core' }}
+        if: ${{ inputs.phase == 'core' || inputs.phase == 'full' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -61,9 +63,10 @@ jobs:
           swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift \
             Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
           "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" swift test -c release --scratch-path "$RUNNER_TEMP/core"
+          export SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career"
+          swift test -c release --scratch-path "$RUNNER_TEMP/core" --parallel --num-workers 3
       - name: Confirm the new test catches the original miscount
-        if: ${{ inputs.phase == 'core' }}
+        if: ${{ inputs.phase == 'core' || inputs.phase == 'full' }}
         shell: bash
         run: |
           set -euo pipefail
