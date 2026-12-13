@@ -252,6 +252,43 @@ private struct StaffTableRow: View {
     }
 }
 
+/// The head coach and the two coordinators as the staff table shows them, for the Office's Club cards (#529):
+/// face, name, the scheme he runs and his three ratings. A save from before the staff office names the head coach.
+struct ClubStaffCard: View {
+    let career: Career
+    let club: Int
+
+    var body: some View {
+        let plan = career.clubs[club].plan
+        let jobs = [StaffRole.head, .offense, .defense].compactMap { role in
+            career.staffMember(role, club: club).map { (role: role, coach: $0) }
+        }
+        VStack(alignment: .leading, spacing: 10) {
+            if jobs.isEmpty {
+                SheetFact(label: "Head coach", value: career.offices[club].coach)
+                SheetFact(label: "Attack", value: plan.offense.rawValue)
+                SheetFact(label: "Coverage", value: plan.defense.rawValue)
+            } else {
+                StaffTableHeader(title: "Coach", chevron: false)
+                ForEach(jobs, id: \.coach.id) { job in
+                    StaffTableRow(career: career, club: club, coach: job.coach, role: job.role,
+                                  detail: line(job.coach, as: job.role, plan: plan), pay: job.coach.salary)
+                    .accessibilityIdentifier("club-staff-\(job.coach.id)")
+                }
+            }
+        }
+    }
+
+    private func line(_ coach: StaffMember, as role: StaffRole, plan: StaffPlan) -> String {
+        switch role {
+        case .head: return "HC · " + (coach.callsOffense ? "Calls the plays" : "Coordinator calls the plays")
+        case .offense: return "OC · " + plan.offense.rawValue
+        case .defense: return "DC · " + plan.defense.rawValue
+        default: return role.abbreviation
+        }
+    }
+}
+
 /// The pinned action at the foot of a staff screen. Off, it stays readable and the line above says why.
 private struct StaffActionStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
