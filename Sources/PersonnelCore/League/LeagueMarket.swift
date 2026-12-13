@@ -467,6 +467,15 @@ public struct LeagueMarket: Codable, Equatable {
         dead[club] = amounts
     }
 
+    /// A retirement leaves only the signing bonus the club has not yet charged, on the contract and on any agreed
+    /// extension, and all of it comes due this league year. Unpaid salary is never owed, guaranteed or not (#567).
+    mutating func chargeRetirement(_ deal: Deal?, agreed: Deal?, club: Int) {
+        let bonus = (deal?.remainingProration ?? 0) + (agreed?.remainingProration ?? 0)
+        guard bonus > 0 else { return }
+        if dead[club]?.isEmpty != false { dead[club] = [0] }
+        dead[club]?[0] += bonus
+    }
+
     /// After the spring market a released player's ask starts from where it stood when he left: the camp ask for a camp
     /// cut, which falls from week one, or the fresh in-season ask, which falls from the week of his release.
     mutating func noteRelease(_ id: Int) {
