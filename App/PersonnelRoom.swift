@@ -445,8 +445,8 @@ struct FreeAgentFile: View {
                             Spacer(minLength: 8)
                             figure("Cap room", money(market.capRoom(for: career.clubs[club])))
                         }
-                        // The league takes offers in free agency, camp and the season only (#547).
-                        if [.season, .freeAgency, .camp].contains(market.phase) {
+                        // The league takes offers in free agency, the draft, camp and the season (#547).
+                        if market.takesOffers {
                             NavigationLink {
                                 DealEditor(player: player, club: club, extending: false)
                             } label: {
@@ -456,7 +456,7 @@ struct FreeAgentFile: View {
                             .buttonStyle(.borderedProminent)
                             .accessibilityIdentifier("make-offer")
                         } else {
-                            Text(market.phase == .draft ? "Signings resume after the draft" : "Signings open with free agency")
+                            Text("Signings open with free agency")
                                 .font(.subheadline.weight(.semibold)).foregroundStyle(Color.secondary)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .accessibilityIdentifier("offer-closed")
