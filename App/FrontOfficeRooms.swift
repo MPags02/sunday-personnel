@@ -7,18 +7,7 @@ struct DraftTradePartnersRoom: View {
     var body: some View {
         List {
             if let game = store.career, let board = game.draft, board.onClock == pick {
-                Section("Offering \(game.pickLabel(pick))") {
-                    ForEach(board.tradePartners(for: pick.owner, among: game.clubs)) { partner in
-                        NavigationLink {
-                            TradeDesk(club: pick.owner, partner: partner.id, offering: pick)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(partner.club.name)
-                                Text(partner.nextPickLabel).font(.subheadline).foregroundStyle(.secondary)
-                            }
-                        }.accessibilityIdentifier("draft-partner-\(partner.id)")
-                    }
-                }
+                DraftPartnerRows(pick: pick, game: game, board: board)
             }
         }.navigationTitle("Trade this pick").playerFiles().navigationBarTitleDisplayMode(.inline)
     }
