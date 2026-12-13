@@ -85,6 +85,43 @@ final class LiveDraftTests: XCTestCase {
         }
     }
 
+    func testLiveStepCacheMatchesFreshQuotesAfterAnEditAndReopen() throws {
+        var watched = try careerAtTheDraft(seed: 5_117)
+        try watched.beginDraft(live: true)
+        let user = try XCTUnwrap(watched.userClub)
+        var control = watched
+        var session = DraftPickSession()
+
+        for index in 0..<12 {
+            if watched.draft?.onClock?.owner == user {
+                let choice = try publicChoice(control)
+                try watched.chooseProspect(choice)
+                try control.chooseProspect(choice)
+            }
+            let before = watched
+            try session.advance(&watched)
+            try control.advanceDraftOnePick()
+            XCTAssertEqual(watched, control, "rival step \(index)")
+            XCTAssertEqual(watched.draft?.selected.count, (before.draft?.selected.count ?? 0) + 1)
+
+            if index == 2 {
+                // Resume the same cursor with a different eligible veteran pool.
+                watched.market?.freeAgents = []
+                control.market?.freeAgents = []
+            } else if index == 5 {
+                // Replaying a predecessor also covers retrying a step whose save failed.
+                watched = before
+                control = before
+            } else if index == 8 {
+                watched = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(watched))
+                XCTAssertEqual(watched, control)
+                session = DraftPickSession()
+            }
+        }
+        XCTAssertEqual(watched.random, control.random)
+        XCTAssertEqual(watched.draft?.clockTransactions, control.draft?.clockTransactions)
+    }
+
     func testTheGMCanStopWatchingAndSkipToHisTurn() throws {
         let start = try careerAtTheDraft(seed: 5_117)
         let user = try XCTUnwrap(start.userClub)

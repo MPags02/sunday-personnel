@@ -49,13 +49,13 @@ actor LeagueHistoryReader {
             guard let rows = try? game.leaderGames(for: leader.id, season: season, stat: stat,
                                                    checkingCancellation: Task.checkCancellation),
                   !Task.isCancelled else { return nil }
-            return .init(game: game, rows: rows, heading: "\(stat.label) · \(leader.total.formatted()) total",
+            return .init(game: game, source: source, rows: rows, heading: "\(stat.label) · \(leader.total.formatted()) total",
                          coverage: game.leaderGameCoverage(for: leader, season: season, games: rows))
         case let .athlete(athlete, season):
             guard let rows = try? game.appearances(for: athlete, season: season,
                                                    checkingCancellation: Task.checkCancellation),
                   !Task.isCancelled else { return nil }
-            return .init(game: game, rows: rows, heading: game.playerGameLogHeading(for: athlete.id, season: season),
+            return .init(game: game, source: source, rows: rows, heading: game.playerGameLogHeading(for: athlete.id, season: season),
                          coverage: game.gameLogCoverage(years: [season], games: rows))
         }
     }

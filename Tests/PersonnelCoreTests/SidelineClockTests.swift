@@ -10,6 +10,45 @@ final class SidelineClockTests: XCTestCase {
         XCTAssertFalse(FootballGame.needsSideline(quarter: 4, seconds: 95, margin: 0))
         XCTAssertFalse(FootballGame.needsSideline(quarter: 4, seconds: 95, margin: 4))
         XCTAssertFalse(FootballGame.needsSideline(quarter: 3, seconds: 60, margin: -10))
+        // A tied regular-season overtime ends in a tie when the period runs out, so the offense races the clock (#375).
+        XCTAssertTrue(FootballGame.needsSideline(quarter: 5, seconds: 90, margin: 0))
+        XCTAssertFalse(FootballGame.needsSideline(quarter: 5, seconds: 90, margin: 0, playoff: true))
+        XCTAssertFalse(FootballGame.needsSideline(quarter: 5, seconds: 121, margin: 0))
+        XCTAssertFalse(FootballGame.needsSideline(quarter: 5, seconds: 90, margin: 3))
+    }
+
+    /// Late in a tied regular-season overtime the offense hurries to the line and stops the clock as a trailing
+    /// offense does late in the fourth quarter, instead of letting the period run out between snaps (#375).
+    func testATiedOvertimeOffenseRacesTheClock() throws {
+        let clubs = Career(seed: 64511).clubs
+        func series(quarter: Int, seconds: Int, deficit: Int) throws -> (gaps: [Int], timeouts: Int) {
+            var gaps: [Int] = [], timeoutsUsed = 0
+            for offset in 0..<120 {
+                let home = (3 + offset * 7) % 32, away = (home + 1 + offset % 29) % 32
+                var game = try FootballGame(home: clubs[home], away: clubs[away], seed: UInt64(37_500 + offset),
+                                            regulationQuarter: quarter, seconds: seconds, homeDriveAt: 30,
+                                            homeTimeouts: 2, homeDeficit: deficit, awayTimeouts: 2)
+                let record = game.finish()
+                // The home club's opening series, while the score is unchanged.
+                let opening = record.events.prefix { $0.points == 0 }
+                let snaps = opening.filter { $0.quarter == quarter && [.run, .completion, .scramble, .sack].contains($0.kind) }
+                for (play, next) in zip(snaps, snaps.dropFirst()) where play.offenseID == record.homeID && next.offenseID == record.homeID
+                    && play.ranOutOfBounds != true && play.timeoutTeam == nil && play.twoMinuteWarningClock == nil && play.injuredID == nil {
+                    gaps.append(play.seconds - next.seconds)
+                }
+                timeoutsUsed += opening.filter { $0.quarter == quarter && $0.timeoutTeam == record.homeID }.count
+            }
+            return (gaps, timeoutsUsed)
+        }
+        func mean(_ gaps: [Int]) -> Double { Double(gaps.reduce(0, +)) / Double(max(1, gaps.count)) }
+        let tied = try series(quarter: 5, seconds: 110, deficit: 0)
+        let trailing = try series(quarter: 4, seconds: 110, deficit: 3)
+        let ordinary = try series(quarter: 3, seconds: 600, deficit: 0)
+        XCTAssertGreaterThan(tied.gaps.count, 40)
+        XCTAssertGreaterThan(ordinary.gaps.count, 40)
+        XCTAssertLessThan(mean(tied.gaps), mean(ordinary.gaps) - 8, "An ordinary series lets the clock run between snaps.")
+        XCTAssertLessThan(mean(tied.gaps), mean(trailing.gaps) + 2, "A tied overtime offense hurries like a trailing one.")
+        XCTAssertGreaterThan(tied.timeouts, 0)
     }
 
     func testSidelineClockUsesTheWhistleWhenTheDownCrossesFiveMinutes() throws {

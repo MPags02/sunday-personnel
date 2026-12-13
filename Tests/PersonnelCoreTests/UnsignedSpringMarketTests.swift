@@ -6,7 +6,11 @@ final class UnsignedSpringMarketTests: XCTestCase {
         var game = Career(seed: 6184)
         let club = game.openings[0]
         try game.acceptJob(club)
-        let veteran = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .qb })
+        // The priciest free agent, so his ask still has room to fall to backup pay in camp.
+        let veteran = try XCTUnwrap(game.market?.freeAgents.max { a, b in
+            let left = game.evaluation(of: a, for: club).estimate, right = game.evaluation(of: b, for: club).estimate
+            return left == right ? a.id > b.id : left < right
+        })
         let other = try XCTUnwrap(game.market?.freeAgents.first { $0.position == .lb })
         game.market?.phase = .freeAgency
         game.market?.round = 7
@@ -15,8 +19,10 @@ final class UnsignedSpringMarketTests: XCTestCase {
         XCTAssertEqual(game.market?.unsignedSpringMarket?.players, [veteran.id])
         let upcoming = game.year + 1
         game.market?.phase = .camp
+        game.campGamesPlayed = MedicalCalendar.exhibitions
         let late = game.evaluation(of: veteran, for: club)
         let campTarget = game.market!.acceptanceTarget(for: late)
+        XCTAssertEqual(campTarget, Double(LeagueMarket.backupPay), accuracy: 0.001, "camp ends with his ask at backup pay (#410)")
         game.year = upcoming
         game.week = 1
         game.market?.phase = .season
@@ -24,8 +30,7 @@ final class UnsignedSpringMarketTests: XCTestCase {
         game.market?.freeAgents.append(other)
         let opening = game.evaluation(of: veteran, for: club)
         XCTAssertNotNil(opening.unsignedMarketNote)
-        XCTAssertEqual(game.market!.acceptanceTarget(for: opening) / Double(opening.estimate),
-                       campTarget / Double(late.estimate), accuracy: 0.0001)
+        XCTAssertEqual(game.market!.acceptanceTarget(for: opening), campTarget, accuracy: 0.001, "the season opens where camp left it")
         let fresh = game.evaluation(of: other, for: club)
         XCTAssertNil(fresh.unsignedMarketNote)
         XCTAssertEqual(game.market!.acceptanceTarget(for: fresh), 0.91 * Double(fresh.estimate), accuracy: 0.001)

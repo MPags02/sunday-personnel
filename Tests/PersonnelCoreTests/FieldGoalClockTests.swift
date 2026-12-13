@@ -45,8 +45,10 @@ final class FieldGoalClockTests: XCTestCase {
         XCTAssertEqual(call(40, -10, 2, 10, 75, timeouts: 3), false)
         XCTAssertEqual(call(95, -11, 4, 8, 75), true)
         XCTAssertEqual(call(95, -9, 4, 1, 98, draw: 0.1), false)
-        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.05), true)
-        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.95), false)
+        // An early kick pays while a deep kickoff still leaves time now but would not a few snaps later.
+        XCTAssertEqual(call(150, -10, 3, 13, 73, timeouts: 2, draw: 0.05), true)
+        XCTAssertEqual(call(150, -10, 3, 13, 73, timeouts: 2, draw: 0.95), false)
+        XCTAssertEqual(call(98, -10, 3, 13, 73, timeouts: 2, draw: 0.05), false)
         XCTAssertNil(call(2, -10, 3, 7, 67))
         XCTAssertNil(call(30, -14, 4, 6, 80))
         XCTAssertNil(call(30, -7, 4, 6, 80))

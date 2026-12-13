@@ -174,6 +174,7 @@ public enum BoxStat: String, CaseIterable {
         }
         if self == .penalties {
             let offense = play.offenseID == club
+            if let foul = play.personalFoul { return foul.onDefense != offense ? 1 : nil }
             return (offense && play.kind == .offensivePenalty) || (!offense && play.kind == .defensivePenalty) ? 1 : nil
         }
         guard play.offenseID == club else { return nil }

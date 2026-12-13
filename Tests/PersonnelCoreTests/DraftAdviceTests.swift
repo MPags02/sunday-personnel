@@ -28,7 +28,8 @@ final class DraftAdviceTests: XCTestCase {
         // One punter job: a second punter who grades below the first has no seat.
         XCTAssertGreaterThanOrEqual(DraftCapital.crowding(grade: 70, room: [74], at: .p, seats: 1), 8)
         XCTAssertEqual(DraftCapital.crowding(grade: 80, room: [74], at: .p, seats: 1), 0)
-        XCTAssertEqual(DraftCapital.crowding(grade: 70, room: [], at: .p, seats: 1), 0)
+        // With no punter at all the room is short, so the pick is worth extra.
+        XCTAssertLessThan(DraftCapital.crowding(grade: 70, room: [], at: .p, seats: 1), 0)
         // Four backs: the fifth best has no seat, and the deeper he would sit the more the pick costs.
         let backs = [80, 74, 70, 66]
         let fifth = DraftCapital.crowding(grade: 64, room: backs, at: .rb, seats: 1)
@@ -41,8 +42,24 @@ final class DraftAdviceTests: XCTestCase {
         XCTAssertGreaterThan(edges, 0)
         XCTAssertLessThan(edges, fifth)
         XCTAssertEqual(DraftCapital.crowding(grade: 82, room: backs, at: .rb, seats: 1), 0)
-        // A reserve for a room short of its working depth is worth extra.
-        XCTAssertLessThan(DraftCapital.crowding(grade: 60, room: [80, 74], at: .rb, seats: 1), 0)
+        // A reserve for a room short of its working depth is worth extra, and so is a starter (#596).
+        let reserve = DraftCapital.crowding(grade: 60, room: [80, 74], at: .rb, seats: 1)
+        XCTAssertLessThan(reserve, 0)
+        XCTAssertEqual(DraftCapital.crowding(grade: 84, room: [80, 74], at: .rb, seats: 1), reserve)
+        // Taking players out of a room never raises the cost of the same prospect.
+        for position in Position.allCases {
+            let seats = position.startingJobs
+            for grade in stride(from: 50, through: 90, by: 4) {
+                var room = (0..<position.rosterSize + 1).map { 86 - $0 * 5 }
+                var last = DraftCapital.crowding(grade: grade, room: room, at: position, seats: seats)
+                while !room.isEmpty {
+                    room.removeLast()
+                    let next = DraftCapital.crowding(grade: grade, room: room, at: position, seats: seats)
+                    XCTAssertLessThanOrEqual(next, last, "\(position) grade \(grade) with \(room.count) left")
+                    last = next
+                }
+            }
+        }
     }
 
     func testAdviceCoversTheOpenBoardOnceAndTakesNoDraw() throws {
@@ -121,17 +138,24 @@ final class DraftAdviceTests: XCTestCase {
     }
 
     func testAnEmptyRoomMakesTheBestProspectThereAStarter() throws {
-        let game = try careerOnTheClock(seed: 5_117)
-        let user = try XCTUnwrap(game.userClub)
-        var empty = game
-        empty.clubs[user].players.removeAll { $0.position == .cb }
-        let cornerbacks = Set(try XCTUnwrap(game.draft).board.filter { $0.teamID == nil && $0.athlete.position == .cb }.map(\.id))
-        let base = Dictionary(uniqueKeysWithValues: game.staffDraftAdvice(for: user).map { ($0.id, $0.score) })
-        let advice = empty.staffDraftAdvice(for: user).filter { cornerbacks.contains($0.id) }
-        XCTAssertTrue(advice.allSatisfy { $0.reason == "Fills an open starting job at CB" })
-        // The staff's favorite corner is worth at least as much with every job open.
-        let best = try XCTUnwrap(advice.first)
-        XCTAssertGreaterThanOrEqual(best.score, try XCTUnwrap(base[best.id]))
+        var thin = 0
+        for seed: UInt64 in 5_117...5_119 {
+            let game = try careerOnTheClock(seed: seed)
+            let user = try XCTUnwrap(game.userClub)
+            var empty = game
+            empty.clubs[user].players.removeAll { $0.position == .cb }
+            let cornerbacks = Set(try XCTUnwrap(game.draft).board.filter { $0.teamID == nil && $0.athlete.position == .cb }.map(\.id))
+            let base = Dictionary(uniqueKeysWithValues: game.staffDraftAdvice(for: user).map { ($0.id, $0) })
+            let advice = empty.staffDraftAdvice(for: user).filter { cornerbacks.contains($0.id) }
+            XCTAssertTrue(advice.allSatisfy { $0.reason == "Fills an open starting job at CB" }, "seed \(seed)")
+            // Every corner is worth at least as much with every job open, the reserve for a thin room included.
+            for line in advice {
+                let before = try XCTUnwrap(base[line.id])
+                XCTAssertGreaterThanOrEqual(line.score, before.score, "seed \(seed): \(before.reason)")
+                if before.reason.hasPrefix("Adds depth") { thin += 1 }
+            }
+        }
+        XCTAssertGreaterThan(thin, 0)
     }
 
     func testAdviceLeavesRivalSelectionsUnchanged() throws {

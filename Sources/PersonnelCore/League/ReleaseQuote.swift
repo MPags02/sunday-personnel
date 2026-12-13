@@ -32,34 +32,70 @@ public extension Career {
     /// Why the GM cannot release this player now, in the words the release itself would give, or nil when he can.
     func releaseBlock(for player: Int) -> String? {
         guard let club = userClub else { return DealError.notEligible.rawValue }
-        var trial = self
-        do { try trial.release(player, from: club); return nil }
-        catch DealError.wrongPhase { return "Releases reopen when the league year allows roster moves." }
+        do {
+            guard let ledger = market else { throw DealError.notEligible }
+            _ = try ledger.activeReleaseIndex(player, from: clubs[club])
+            return nil
+        } catch DealError.wrongPhase { return "Releases reopen when the league year allows roster moves." }
         catch {
             if market?.phase == .season, clubs[club].players.count <= 22 { return "The active roster cannot drop below 22 players." }
             return (error as? LocalizedError)?.errorDescription ?? DealError.notEligible.rawValue
         }
     }
 
+    /// This year's cap savings for each player the GM can release from the active payroll.
+    func payrollReleaseSavings() -> [Int: Int] {
+        guard let clubID = userClub, let ledger = market else { return [:] }
+        let club = clubs[clubID]
+        let committed = ledger.committed(club)
+        let room = ledger.adjustedCap(for: clubID) - committed
+        let retained = (ledger.reserves?.practice[clubID] ?? []) + (ledger.reserves?.injured[clubID] ?? [])
+        let assignments = (club.players + retained).reduce(into: [Int: Int]()) {
+            $0[$1.id, default: 0] += 1
+        }
+        var savings: [Int: Int] = [:]
+        for (index, player) in club.players.enumerated() {
+            let id = player.id
+            guard (try? ledger.checkActiveRelease(id, from: club, availableRoom: room)) != nil else { continue }
+            if assignments[id, default: 0] > 1 {
+                // Releasing the contract also removes the charge from any duplicate roster assignment.
+                savings[id] = releaseQuote(for: id)?.years.first?.savings
+                continue
+            }
+            // The live cap calculator accounts for the salary that moves above the cutoff in camp.
+            var remaining = club
+            remaining.players.remove(at: index)
+            let outgoingSalary = committed - ledger.committed(remaining)
+            let guaranteedCharge = ledger.releaseCharges(for: id).first ?? 0
+            let bonus = ledger.bonusProration?[id]?.club == clubID ? ledger.bonusAcceleration(for: id) : 0
+            savings[id] = outgoingSalary - guaranteedCharge - bonus
+        }
+        return savings
+    }
+
     /// The cap consequences of releasing one of the GM's own players today.
     func releaseQuote(for player: Int) -> ReleaseQuote? {
         guard let club = userClub, let ledger = market, let deal = ledger.contracts[player],
-              let athlete = clubs[club].players.first(where: { $0.id == player }) else { return nil }
-        var trial = self
-        guard (try? trial.release(player, from: club)) != nil, let after = trial.market else { return nil }
-        let agreed = ledger.extensions[player]
+              let index = try? ledger.activeReleaseIndex(player, from: clubs[club]) else { return nil }
+        var remaining = clubs[club]
+        let athlete = remaining.players.remove(at: index)
+        remaining.vacateReturns(player)
+        var after = ledger
+        let (_, agreed) = after.closeReleasedContract(for: player, from: club)
         let span = max(deal.years + (agreed?.years ?? 0), after.dead[club]?.count ?? 0, 1)
         let start = personnelYear
         let years: [ReleaseQuote.Year] = (0..<span).compactMap { offset in
             let before = ledger.dead[club] ?? [], later = after.dead[club] ?? []
             let charge = (later.indices.contains(offset) ? later[offset] : 0) - (before.indices.contains(offset) ? before[offset] : 0)
-            let saved = ledger.committed(clubs[club], year: offset) - after.committed(trial.clubs[club], year: offset)
+            let saved = ledger.committed(clubs[club], year: offset) - after.committed(remaining, year: offset)
             guard offset == 0 || charge != 0 || saved != 0 else { return nil }
             return ReleaseQuote.Year(year: start + offset, capNumber: saved + charge, deadCap: charge)
         }
+        let waivers = LeagueMarket.releaseRequiresWaivers(athlete, contract: deal)
+            || (ledger.reserves?.waivers.contains { $0.athlete.id == player } ?? false)
         return ReleaseQuote(salary: deal.current, guaranteed: deal.guaranteed + (agreed?.guaranteed ?? 0), years: years,
-                            capRoomNow: ledger.capRoom(for: clubs[club]), capRoomAfter: after.capRoom(for: trial.clubs[club]),
-                            waivers: after.reserves?.waivers.contains { $0.athlete.id == athlete.id } ?? false)
+                            capRoomNow: ledger.capRoom(for: clubs[club]), capRoomAfter: after.capRoom(for: remaining),
+                            waivers: waivers)
     }
 }
 

@@ -39,6 +39,13 @@ public struct LeagueHonors: Equatable, Codable, Identifiable {
     }
 }
 
+/// The seasons and honors shown on a recorded player's career file.
+public struct RecordedPlayerHonors {
+    public let seasons: [PlayerSeason]
+    public let awards: [String]
+    public let majorAwards, firstTeam, secondTeam, proBowls, championships: Int
+}
+
 public struct SalaryComparable: Equatable, Codable {
     public let median, count, cap: Int
     public var lowerQuartile, upperQuartile: Int?
@@ -64,6 +71,45 @@ public extension Career {
                 win.player == player ? "\(season.year) · \(win.award)" : nil
             }
         }
+    }
+
+    func recordedPlayerHonors(for player: Int, checkingCancellation: () throws -> Void) rethrows -> RecordedPlayerHonors {
+        try checkingCancellation()
+        let seasons = priorSeasons(player)
+        let champions = Dictionary(history.map { ($0.year, $0.champion) }, uniquingKeysWith: { _, last in last })
+        var selections: [Int: [(team: HonorTeam, slot: HonorSlot)]] = [:]
+        // Reuse the same rolls for the award lines and counts, including ballots reconstructed from older saves.
+        let years = history.map(\.year).sorted(by: >)
+        for year in years where selections[year] == nil {
+            let roll = try honorRoll(year: year, checkingCancellation: checkingCancellation)
+            selections[year] = roll?.selections(for: player) ?? []
+        }
+        try checkingCancellation()
+
+        var counts: [HonorTeam: Int] = [:]
+        var titles = 0
+        for season in seasons {
+            for pick in selections[season.year] ?? [] { counts[pick.team, default: 0] += 1 }
+            if let champion = champions[season.year],
+               season.splits.map({ $0[champion] != nil }) ?? (season.club == champion) {
+                titles += 1
+            }
+        }
+        let majorAwards = (honors ?? []).reduce(0) { count, season in
+            count + (season.mvp == player ? 1 : 0) + (season.defender == player ? 1 : 0)
+        }
+        let awards: [String]
+        if player >= 0 {
+            let positionAwards = years.flatMap { year in
+                (selections[year] ?? []).map { "\(year) · \($0.team.rawValue) · \($0.slot.rawValue)" }
+            }
+            awards = (hallOfFameLine(for: player).map { [$0] } ?? []) + leagueAwardHistory(for: player) + positionAwards
+        } else {
+            awards = []
+        }
+        return RecordedPlayerHonors(seasons: seasons, awards: awards, majorAwards: majorAwards,
+                                    firstTeam: counts[.firstTeam, default: 0], secondTeam: counts[.secondTeam, default: 0],
+                                    proBowls: counts[.proBowl, default: 0], championships: titles)
     }
 
     private func splitStatLines(_ splits: [Int: PlayerLine], at position: Position?) -> [String] {
@@ -145,16 +191,34 @@ public extension Career {
     func priorSeasons(_ playerID: Int) -> [PlayerSeason] { filedSeasons(for: playerID) ?? [] }
 
     func currentPersonnel() -> [Int: (player: Athlete, club: Int)] {
-        var people: [Int: (Athlete, Int)] = [:]
-        for club in clubs {
-            let reserves = market?.reserves
-            for player in club.players + (reserves?.injured[club.id] ?? []) + (reserves?.practice[club.id] ?? []) {
-                people[player.id] = (player, club.id)
-            }
-        }
-        for waiver in market?.reserves?.waivers ?? [] { people[waiver.id] = (waiver.athlete, -1) }
-        for player in market?.freeAgents ?? [] { people[player.id] = (player, -1) }
+        currentPersonnelIndex { (player: $0, club: $1) }
+    }
+
+    internal func currentPersonnelIndex<Value>(_ value: (Athlete, Int) -> Value) -> [Int: Value] {
+        var people: [Int: Value] = [:]
+        forEachCurrentMember { player, club in people[player.id] = value(player, club) }
         return people
+    }
+
+    /// A subset of the current personnel index, using the same last-record precedence.
+    func currentPersonnel(for ids: Set<Int>) -> [Int: (player: Athlete, club: Int)] {
+        guard !ids.isEmpty else { return [:] }
+        var people: [Int: (player: Athlete, club: Int)] = [:]
+        forEachCurrentMember { player, club in
+            if ids.contains(player.id) { people[player.id] = (player, club) }
+        }
+        return people
+    }
+
+    private func forEachCurrentMember(_ visit: (Athlete, Int) -> Void) {
+        let reserves = market?.reserves
+        for club in clubs {
+            for player in club.players { visit(player, club.id) }
+            for player in reserves?.injured[club.id] ?? [] { visit(player, club.id) }
+            for player in reserves?.practice[club.id] ?? [] { visit(player, club.id) }
+        }
+        for waiver in reserves?.waivers ?? [] { visit(waiver.athlete, -1) }
+        for player in market?.freeAgents ?? [] { visit(player, -1) }
     }
 
     /// A single lookup uses the same last-record precedence as the full personnel index.

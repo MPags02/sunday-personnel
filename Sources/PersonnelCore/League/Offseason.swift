@@ -164,17 +164,18 @@ public extension Career {
                 let line = statistics[p.id] ?? PlayerLine()
                 let away = TrainingAttendance.shareAway(attendance, player: p, line: line, signed: true)
                 var preparation = individualReview(p.id)
-                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+                if preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, fieldSnaps: line.positionSnaps(at: p.position),
+                                                                         standing: overallRead(of: p, by: nil)) {
+                    // A retiring player gives up his unpaid salary, guaranteed or not. Only signing bonus the club
+                    // already paid is left to charge, and it all comes due on this year's cap (#567).
                     m.accelerateBonus(for: p.id, from: id)
                     var deal = m.contracts[p.id]
                     deal?.payYear()
-                    if let deal {
-                        m.chargeRelease(deal, club: id)
-                        if let agreed = m.extensions[p.id] { m.chargeRelease(agreed, club: id, offset: deal.years) }
-                    }
+                    m.chargeRetirement(deal, agreed: m.extensions[p.id], club: id)
                     m.contracts[p.id] = nil
                     m.extensions[p.id] = nil
-                    retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: id, year: year)]
+                    if retirees == nil { retirees = [] }
+                    retirees?.append(RetiredPlayer(athlete: p, clubID: id, year: year))
                     continue
                 }
                 let clubLines = archive[p.id]?.last?.workByClub(in: year, hasTeamLines: hasTeamLines)
@@ -236,10 +237,12 @@ public extension Career {
             let local = formerClub.flatMap { clubLines?[$0] } ?? (clubLines == nil ? line : PlayerLine())
             var preparation = individualReview(p.id)
             if seasonsWithoutASnap(p.id, playedThisSeason: line.snaps > 0, archive: archive) >= Self.seasonsUnsignedBeforeLeaving
-                || preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, standing: overallRead(of: p, by: nil)) {
+                || preparation.unit() < DevelopmentWork.retirementChance(p, shareAway: away, fieldSnaps: line.positionSnaps(at: p.position),
+                                                                         standing: overallRead(of: p, by: nil)) {
                 // A player who never had a club record still leaves the league. His last club stays unrecorded.
                 let last = archive[p.id]?.last(where: { clubs.indices.contains($0.club) })
-                retirees = (retirees ?? []) + [RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year)]
+                if retirees == nil { retirees = [] }
+                retirees?.append(RetiredPlayer(athlete: p, clubID: last?.club ?? -1, year: year))
                 return nil
             }
             let plan = formerClub.map { seasonPlans[$0] }, coach = formerClub.flatMap { teachers[$0] }
@@ -276,6 +279,7 @@ public extension Career {
         teamStatistics = [:]
         draft?.remainingVisits = 6
         market = m
+        refreshFilmBaselines()
         decideRivalFifthYearOptions()
     }
 
@@ -414,16 +418,29 @@ public extension Career {
         let reads = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffSkills(of: $0, for: id)) })
         let assessments = Dictionary(uniqueKeysWithValues: club.players.map { ($0.id, staffGrade(of: $0, for: id)) })
         var choices = try CampDepth(club: club, film: preseasonStatistics ?? [:], protected: protected, returnMerit: returns,
-                                    reads: reads, assessments: assessments, pairsTightEnds: id != userClub)
+                                    reads: reads, assessments: assessments, pairsTightEnds: id != userClub,
+                                    plansAhead: id != userClub)
         let kept = try choices.affordableRoster(for: club, ledger: m, protected: protected)
         var released = Set<Int>()
+        let keepers = club.players.filter { kept.contains($0.id) }
+        var sentHome = 0
         for position in Position.allCases {
             for p in choices.order[position] ?? [] where !kept.contains(p.id) {
                 club.players.removeAll { $0.id == p.id }
                 club.vacateReturns(p.id)
-                m.recordRelease(p, from: club)
                 released.insert(p.id)
+                // A rival's camp-class rookie who was never close goes home without a waiver period.
+                if id != userClub, CampClass.isMember(p.id), m.releaseCharges(for: p.id).reduce(0, +) == 0,
+                   !campRookieNearlyMadeIt(p, kept: keepers, club: id) {
+                    m.contracts[p.id] = nil
+                    sentHome += 1
+                } else {
+                    m.recordRelease(p, from: club)
+                }
             }
+        }
+        if sentHome > 0 {
+            m.appendNews("\(club.name) released \(sentHome) undrafted \(sentHome == 1 ? "rookie" : "rookies") at the roster deadline.", clubs: [id])
         }
         let chart = Dictionary(grouping: club.players, by: \.position)
         var available = LeagueMarket.neutralListing(m.freeAgents)
@@ -492,6 +509,7 @@ public extension Career {
         decideRivalFifthYearOptions()
         for id in clubs.indices where id != user { try completeCampRoster(for: id) }
         reportHoldoutsForOpener()
+        closeCampClass()
         if let board = draft {
             var archive = draftArchive ?? [:]
             for var file in board.selected + board.board.filter({ $0.teamID == nil }) {

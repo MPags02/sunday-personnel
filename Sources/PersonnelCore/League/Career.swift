@@ -108,6 +108,8 @@ public struct Career: Codable, Equatable, Identifiable {
     public var history: [SeasonFinish]
     public var latestGame: GameRecord?
     public var statistics: [Int: PlayerLine]
+    /// What film a player of each read produces at each position, refit when film changes (#369). Not set in older saves.
+    public var filmBaselines: FilmBaselines?
     public var market: LeagueMarket?
     public var draft: DraftOffice?
     public var pickRights: [PickRight]?
@@ -352,6 +354,7 @@ public struct Career: Codable, Equatable, Identifiable {
             let away = weeklyPlan(for: fixture.away, against: fixture.home)
             var match = try FootballGame(home: home.team, away: away.team, seed: random.next(),
                                          playoff: week > 18, roof: StadiumRoof.of(club: fixture.home))
+            match.homeCrowd = fixture.week != 22
             var game = match.finish()
             if week <= 18 { game.fileSchemeFilm(home: home.team.plan, away: away.team.plan) }
             game.playedFixture = .scheduled(year: year, week: fixture.week, fixture: fixture.id)
@@ -390,6 +393,7 @@ public struct Career: Codable, Equatable, Identifiable {
                 staffOffice?.creditPlayoffGame(schedule[index])
             }
         }
+        refreshFilmBaselines()
         if week <= 18 {
             market?.payDevelopmentalWeek(week, clubs: clubs)
             market?.recordActiveWeek(week, clubs: clubs)

@@ -79,7 +79,7 @@ public struct RushUsage: Codable, Equatable {
         }
         let score = play.points >= 6 && play.scoringTeam == play.offenseID
         // A touchdown scored with the carrier's loose ball belongs to whoever recovered it, as in his rushing line.
-        let result = RushProduction(carries: 1, yards: play.yards, firstDowns: play.firstDown || score ? 1 : 0,
+        let result = RushProduction(carries: 1, yards: play.yards, firstDowns: (play.firstDown && play.personalFoul?.gaveFirstDown != true) || score ? 1 : 0,
                                     touchdowns: score && play.contactFumble == nil ? 1 : 0, contacts: play.firstRunContact == nil ? 0 : 1)
         runs[type, default: RushProduction()].add(result)
         if play.receiverMotion?.handoff == true {

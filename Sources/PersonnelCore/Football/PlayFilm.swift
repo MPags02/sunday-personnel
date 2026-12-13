@@ -15,7 +15,7 @@ public struct PlayFilm {
 public extension Career {
     /// Share one name lookup across a game, including players who have since moved or retired.
     func filmNameLookup() -> (Int) -> String {
-        let names = currentPersonnel().mapValues { $0.player.name }
+        let names = currentPersonnelIndex { player, _ in player.name }
         let history = historyArchive
         return { id in names[id] ?? history.name(for: id) ?? "Player #\(id)" }
     }
@@ -338,7 +338,9 @@ public extension PlayEvent {
                     }
                     if let fact = player("Punter", carrierID) { film.chart.append(fact) }
                 }
-                if safetyKick?.shortOfZone == true { film.result = "Safety kick · short of landing zone" }
+                if let block = puntBlock {
+                    film.result = block.crossedLine ? "Blocked punt · crossed the line" : "Blocked punt"
+                } else if safetyKick?.shortOfZone == true { film.result = "Safety kick · short of landing zone" }
                 else if let muff = puntChart?.muff { film.result = muff.lost ? "Muffed punt · kicking team recovered" : "Muffed punt · receiving team retained" }
                 else if puntChart?.placement?.outOfBounds == true { film.result = "Punt · out of bounds" }
                 else if let gain = returnYards { film.result = "\(kick) · \(gain)-yard return" }
@@ -347,6 +349,17 @@ public extension PlayEvent {
                 else if puntFairCatch != nil || detail.localizedCaseInsensitiveContains("fair catch") { film.result = "\(kick) · fair catch" }
                 else { film.result = kick }
                 film.credits = [player("Returner", returnerID), player("Punt coverage", puntStopID ?? puntChart?.returnTacklerID)].compactMap { $0 }
+                if let block = puntBlock {
+                    film.credits += [player("Blocked by", block.blockerID)].compactMap { $0 }
+                    if let beaten = player("Protector beaten", block.protectorID) { film.chart.append(beaten) }
+                    film.chart.append(FilmFact(label: "Punt rush", value: "\(block.rushers) rushers"))
+                    if !block.crossedLine {
+                        film.chart.append(FilmFact(label: "Loose ball", value: block.looseSpot <= 0 ? "End zone" : yardLine(block.looseSpot)))
+                        let side = block.recoveringClubID == offenseID ? "Recovered by kicking team" : "Recovered by"
+                        if let recovered = player(side, block.recovererID) { film.credits.append(recovered) }
+                        if block.returnYards > 0 { film.chart.append(FilmFact(label: "Return", value: "\(block.returnYards) yd")) }
+                    }
+                }
                 if let chase = puntChart?.pursuit, let fact = player("Beat first gunner", chase.beatenGunnerID) {
                     film.chart.append(fact)
                 }
@@ -478,6 +491,9 @@ public extension PlayEvent {
             let offender = "\(foul.kind.call) · \(name(foul.offenderID))"
             let opponent = foul.opponentID.map { " vs. \(name($0))" } ?? ""
             film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Penalty", value: offender + opponent))
+        }
+        if let foul = personalFoul {
+            film.chart.append(FilmFact(label: "Flag", value: "\(foul.kind.rawValue) · \(name(foul.playerID)) · \(foul.yards) yards"))
         }
         if let foul = defensiveFoul {
             film.chart.append(FilmFact(label: foul.declined ? "Penalty declined" : "Flag",

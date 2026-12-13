@@ -4,6 +4,7 @@ import Foundation
 enum DraftCapital {
     /// The share of a prospect's scouted room to grow that a club counts as present value on draft day.
     static let upsideWeight = 0.4
+    static let vacantJobGrade = 43
 
     static func talent(_ grade: Int, at position: Position) -> Double {
         let starterCost = Double(position.starterSalary)
@@ -26,7 +27,7 @@ enum DraftCapital {
     }
 
     static func competition(grade: Int, at position: Position, seats: Int, incumbent: Int, veteran: Int?, later: Int? = nil) -> Double {
-        let floor = max(incumbent, veteran ?? 43)
+        let floor = max(incumbent, veteran ?? vacantJobGrade)
         let need = max(-4, min(6, Double(72 - floor) * 0.36))
         // A reserve can rotate or cover an injury when the club carries multiple players at the position.
         let concentration = Double(seats) / Double(position.rosterSize)
@@ -43,9 +44,46 @@ enum DraftCapital {
             cost + Double(max(0, incumbent - estimate.low) + max(0, incumbent - estimate.high)) / 2
         }
     }
+
+    /// What a selection costs when the position room has no seat for him. A prospect who would not make the room
+    /// costs the most; one who would only edge out the last reserve of a full room costs a little; a reserve for a
+    /// room short of its working depth is worth extra.
+    static func crowding(grade: Int, room: [Int], at position: Position, seats: Int) -> Double {
+        let capacity = position.rosterSize
+        let ahead = room.filter { $0 >= grade }.count
+        if ahead >= capacity { return min(16, 8 + Double(room[capacity - 1] - grade)) }
+        // Anyone who can make a room short of its working depth is worth extra, starter or reserve, so an emptier
+        // room never makes the same prospect worth less (#596).
+        let short: Double = room.count < position.minimumRosterDepth ? -3 : 0
+        guard ahead >= seats else { return short }
+        if room.count >= capacity { return max(0, 5 - Double(grade - room[capacity - 1]) * 0.5) }
+        return short
+    }
+
+    /// What another selection costs at a position where the club has already drafted this year (#568). Rookies at
+    /// one position share the same reserve seats, practice snaps and position coach, so each one a club adds to a
+    /// class is worth less to it than the one before. A room with few reserve seats fills soonest, and only one
+    /// quarterback takes the first-team practice snaps a rookie passer needs.
+    static func classCrowding(taken: Int, at position: Position) -> Double {
+        guard taken > 0 else { return 0 }
+        let reserves = Double(max(1, position.rosterSize - position.startingJobs))
+        return 2 * Double(taken * taken) * (1 + 1 / reserves) * (position == .qb ? 2.5 : 1)
+    }
+}
+
+extension DraftOffice {
+    /// How many players a club has already selected at each position in this draft.
+    func classCount(for club: Int) -> [Position: Int] {
+        Dictionary(grouping: selected.filter { $0.teamID == club }, by: \.athlete.position).mapValues(\.count)
+    }
 }
 
 extension Career {
+    /// The club's read of every player in each of its position rooms, injured reserve included, best first.
+    func draftRooms(_ depth: [Position: [Athlete]], for club: Int) -> [Position: [Int]] {
+        depth.mapValues { players in players.map { staffGrade(of: $0, for: club) }.sorted(by: >) }
+    }
+
     func draftQuarterbackRoom(on roster: [Athlete], for club: GameClub, selected: [Prospect], scout: StaffMember?) -> [Int] {
         let role = PlayerRole.preferred(at: .qb, in: club.plan)
         // Nobody has practiced between picks. A club still has the report it used to select this quarterback.
@@ -80,7 +118,7 @@ extension Career {
         })
     }
 
-    func affordableDraftAlternatives(for club: GameClub) -> [Position: Int] {
+    func affordableDraftAlternatives(for club: GameClub, incumbents: [Position: Int] = [:]) -> [Position: Int] {
         guard let market else { return [:] }
         let room = market.capRoom(for: club)
         guard room >= 750 else { return [:] }
@@ -91,9 +129,16 @@ extension Career {
         var fallback: [Position: Int] = [:]
         for (position, players) in options {
             let budget = min(room, max(750, min(2_500, position.starterSalary / 2)))
-            var candidates: [(player: Athlete, grade: Int)] = players.map { player in
-                (player, staffGrade(of: player, for: club.id))
+            let incumbent = incumbents[position]
+            var candidates: [(player: Athlete, grade: Int)] = players.compactMap { player in
+                let grade = staffGrade(of: player, for: club.id)
+                // At this depth, a weaker veteran leaves the draft competition floor where it is.
+                if let incumbent, incumbent >= DraftCapital.vacantJobGrade, grade <= incumbent {
+                    return nil
+                }
+                return (player, grade)
             }
+            guard !candidates.isEmpty else { continue }
             candidates.sort { left, right in
                 if left.grade != right.grade { return left.grade > right.grade }
                 return left.player.id < right.player.id
