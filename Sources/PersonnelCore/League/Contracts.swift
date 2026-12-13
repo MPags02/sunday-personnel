@@ -434,7 +434,8 @@ public enum Evaluation {
                              lastFullSeason: Int? = nil, weeksRemaining: Int = 18,
                              quarterbackRuns: QuarterbackRunContext? = nil, assessedGrade: Int? = nil, depthObserver: Int? = nil,
                              workload: Double? = nil, skillRead: Skills? = nil, outlookClub: GameClub? = nil,
-                             includesReceivingOutlook: Bool = true, depthRead: ((Athlete) -> Int)? = nil) -> Valuation {
+                             includesReceivingOutlook: Bool = true, depthRead: ((Athlete) -> Int)? = nil,
+                             filmBaseline: FilmBaseline? = nil) -> Valuation {
         let film = line ?? PlayerLine()
         let evidence = film.positionSnaps(at: player.position)
         let observed = Double(assessedGrade ?? grade(player, observer: club.id, evidence: evidence, scoutQuality: scoutQuality))
@@ -508,8 +509,14 @@ public enum Evaluation {
             fit = (seen.skills.technique - 70) * 0.07
             description = "Individual execution matters in this role."
         }
+        // Film moves the projection only where it differs from what the read already predicts (#369).
+        // A good player beats the league reference because he is good, and his read already says so.
+        func beyondRead(_ change: Double) -> Double {
+            guard let filmBaseline else { return change }
+            return min(7, max(-7, change - filmBaseline.expected(read: observed)))
+        }
         let recent = production(player, film: film, protectionShare: protectionShare, quarterbackRuns: quarterbackRuns)
-        var performance = recent.change * recent.share
+        var performance = beyondRead(recent.change) * recent.share
         var notes = recent.evidence
         var earlierFilmYear: Int?
         if recent.share < 1, let lastFullSeason {
@@ -523,7 +530,7 @@ public enum Evaluation {
                 let weight = (1 - recent.share) * prior.share * pow(0.5, Double(age))
                 if weight > bestWeight {
                     bestWeight = weight
-                    earlierChange = prior.change * weight
+                    earlierChange = beyondRead(prior.change) * weight
                     earlierFilmYear = season.year
                     earlierNote = " Earlier \(season.year) film carries reduced weight. " + prior.evidence
                 }
@@ -565,7 +572,7 @@ public enum Evaluation {
         return max(750, Int(estimate / 50) * 50)
     }
 
-    private static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
+    static func production(_ player: Athlete, film: PlayerLine, protectionShare: Double,
                                    quarterbackRuns: QuarterbackRunContext?) -> (change: Double, share: Double, evidence: String) {
         let performance, sample: Double
         let evidence: String
