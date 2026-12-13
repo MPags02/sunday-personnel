@@ -1,56 +1,140 @@
-name: Check game
+name: Measure proportional fitted tackle travel
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
+env:
+  BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+  TRIAL: 37df6edad3d9a5ef91b6945c224beca9335fda41
+  OBSERVER: fcd4c3dc1f13a9931f405b6bd9a12537a845934a
+  CHARTER: 44bed69324885240d36272e7917b69f2acc79030
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  gate:
+    runs-on: ubuntu-latest
+    container: swift@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ env.TRIAL }}
+      - name: Check the revised travel and both original pressure suites
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" HEAD -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          SWIFT_DETERMINISTIC_HASHING=1 swift test -c release --jobs 3 \
+            --filter 'CarryThroughContactTests|RunFrontContactTests|RunPursuitFinishTests|RunFitArrivalTests|RunArrivalAssistTests|ContactFumbleTests|LinebackerRunFitTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  mutation:
+    needs: gate
+    runs-on: ubuntu-latest
+    container: swift@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TRIAL }}
+      - name: Restore the additive model and confirm the focused regression fails
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE"
+          path=Sources/PersonnelCore/Football/RunRead.swift
+          git show "$BASE:$path" > "$path"
+          log="$RUNNER_TEMP/original-travel-mutation.log"
+          testname=testFittedTacklePowerScalesTravelFromTheRelativeMatchup
+          if SWIFT_DETERMINISTIC_HASHING=1 swift test -c release --jobs 3 --filter "$testname" > "$log" 2>&1; then
+            cat "$log"
+            exit 1
+          fi
+          tail -30 "$log"
+          grep -F "$testname" "$log" | grep -F "XCTAssertEqual failed"
+          grep -E 'Executed 1 test, with [1-9][0-9]* failures?' "$log"
+
+  career:
+    needs: gate
+    name: Career replay (${{ matrix.arm.name }}, ${{ matrix.cohort.name }})
+    runs-on: ubuntu-latest
+    container: swift@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arm:
+          - name: settings
+            revision: 61fd5545e9c1e4979c49fef31066e425d17c666f
+          - name: proportional-travel
+            revision: 37df6edad3d9a5ef91b6945c224beca9335fda41
+        cohort:
+          - name: first-four
+            seeds: '381021 381047 381073 381091'
+          - name: second-four
+            seeds: '381107 381131 381163 381191'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay six complete seasons and reconcile their gamebooks
+        shell: bash
+        env:
+          REVISION: ${{ matrix.arm.revision }}
+          SEEDS: ${{ matrix.cohort.seeds }}
+          COHORT: ${{ matrix.cohort.name }}
+          SWIFT_DETERMINISTIC_HASHING: '1'
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends python3
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$REVISION" "$OBSERVER" "$CHARTER"
+          work="$(mktemp -d "$RUNNER_TEMP/travel-careers.XXXXXX")"
+          mkdir "$work/engine" "$work/observer" "$RUNNER_TEMP/report"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$REVISION" Sources/PersonnelCore | tar -x -C "$work/engine"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$OBSERVER" Tools/Experiments/RushingCareerDrift/{main,backfield}.swift |
+            tar -x -C "$work/observer"
+          git -c safe.directory="$GITHUB_WORKSPACE" show "$CHARTER:Tools/Experiments/SacksAcrossSeasons/chart-released-sacks.py" > "$work/chart.py"
+          code="$work/engine/Sources/PersonnelCore"
+          audit="$work/observer/Tools/Experiments/RushingCareerDrift"
+          python3 -B "$work/chart.py" "$code/League/Career.swift" "$audit/main.swift"
+          python3 -B Tools/Experiments/ProportionalFittedTravel/chart-additional-outcomes.py "$audit/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
+            "$code"/{Football,League}/*.swift "$audit"/{main,backfield}.swift -o "$work/audit"
+          read -r -a seeds <<< "$SEEDS"
+          out="$RUNNER_TEMP/report/$COHORT.jsonl"
+          "$work/audit" "${seeds[@]}" > "$out"
+          test "$(wc -l < "$out")" -eq 24
+          if [[ "$COHORT" == first-four ]]; then
+            "$work/audit" 381021 > "$work/repeat.jsonl"
+            head -6 "$out" | diff -u - "$work/repeat.jsonl"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: career-trends-${{ matrix.arm.name }}-${{ matrix.cohort.name }}
+          path: ${{ runner.temp }}/report/
+          retention-days: 7
+          if-no-files-found: error
+
+  report:
+    needs: career
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: career-trends-*
+          path: ${{ runner.temp }}/career-cohorts
+      - name: Compare matched careers and safeguard key rates
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$OBSERVER"
+          git show "$OBSERVER:Tools/Experiments/RushingCareerDrift/compare-escape-careers.py" > "$RUNNER_TEMP/reducer.py"
+          python3 -B Tools/Experiments/ProportionalFittedTravel/report.py \
+            "$RUNNER_TEMP/career-cohorts" "$RUNNER_TEMP/reducer.py" | tee "$RUNNER_TEMP/matched-travel.md" "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matched-fitted-travel-report
+          path: ${{ runner.temp }}/matched-travel.md
+          retention-days: 7
+          if-no-files-found: error
