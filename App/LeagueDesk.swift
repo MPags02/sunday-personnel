@@ -56,7 +56,7 @@ struct LeagueRoom: View {
     }
 
     let career: Career
-    private let statYears: [Int]
+    @State private var loadedStatYears: (request: SeasonStatsRequest, years: [Int])?
     /// Held by the tabs, so the Office's playoff row can open this tab on its Playoffs board (#518).
     @Binding var board: Board
     @State private var conference: Int
@@ -67,11 +67,12 @@ struct LeagueRoom: View {
     init(career: Career, board: Binding<Board>) {
         self.career = career
         _board = board
-        statYears = career.statSeasons
         _conference = State(initialValue: (career.userClub ?? 0) / 16)
     }
 
     var body: some View {
+        let statsRequest = board == .leaders || board == .stats ? SeasonStatsRequest(career) : nil
+        let statYears = loadedStatYears.flatMap { $0.request == statsRequest ? $0.years : nil }
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Picker("League view", selection: $board) {
@@ -84,16 +85,22 @@ struct LeagueRoom: View {
                     LeagueStandingsBoard(career: career, conference: $conference)
                 case .playoffs:
                     LeaguePlayoffBoard(career: career, conference: $conference)
-                case .leaders:
-                    LeagueLeadersBoard(game: career, season: statYears.first ?? career.year) { category in
-                        statGroup = category.group
-                        statSort = category.column
-                        statAscending = category.column.lowerIsBetter
-                        board = .stats
+                case .leaders, .stats:
+                    if let statYears {
+                        if board == .leaders {
+                            LeagueLeadersBoard(game: career, season: statYears.first ?? career.year) { category in
+                                statGroup = category.group
+                                statSort = category.column
+                                statAscending = category.column.lowerIsBetter
+                                board = .stats
+                            }
+                        } else {
+                            LeagueStatsBoard(game: career, years: statYears, group: $statGroup, sort: $statSort,
+                                             ascending: $statAscending)
+                        }
+                    } else {
+                        ProgressView("Loading seasons…").frame(maxWidth: .infinity)
                     }
-                case .stats:
-                    LeagueStatsBoard(game: career, years: statYears, group: $statGroup, sort: $statSort,
-                                     ascending: $statAscending)
                 }
             }
             .padding(.horizontal, 16)
@@ -101,6 +108,12 @@ struct LeagueRoom: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("League").playerFiles()
+        .task(id: statsRequest) {
+            guard let statsRequest, loadedStatYears?.request != statsRequest,
+                  let years = await LeagueHistoryReader.shared.statYears(in: career),
+                  !Task.isCancelled else { return }
+            loadedStatYears = (statsRequest, years)
+        }
         .toolbar {
             // League news and moves sit on the League tab, not only behind the Office (#518).
             ToolbarItem(placement: .topBarLeading) {
@@ -845,7 +858,7 @@ struct LeagueStatsBoard: View {
     @State private var season: Int?
     @State private var ownClub = false
     @State private var shown = 50
-    @State private var loaded: (request: SeasonStatsRequest, table: SeasonStatTable)?
+    @State private var loaded: RankedSeasonStats?
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var columnWidth: CGFloat = 46
     @ScaledMetric(relativeTo: .caption) private var nameWidth: CGFloat = 172
@@ -871,9 +884,8 @@ struct LeagueStatsBoard: View {
     var body: some View {
         let club = ownClub ? game.userClub : nil
         let request = SeasonStatsRequest(game, season: season, club: club, group: group)
-        let table = loaded.flatMap { $0.request == request ? $0.table : nil }
-        let ranked = table?.sorted(by: sort, ascending: ascending) ?? []
-        let rows = Array(ranked.prefix(shown))
+        let order = SeasonStatsOrder(request: request, column: sort, ascending: ascending)
+        let displayed = loaded.flatMap { $0.order.request == request ? $0 : nil }
         let columns = Self.columns(for: group)
         VStack(alignment: .leading, spacing: 10) {
             StatGroupBar(selection: Binding(get: { group }, set: { next in
@@ -885,10 +897,12 @@ struct LeagueStatsBoard: View {
             HStack(spacing: 8) {
                 Picker("Season", selection: $season) {
                     ForEach(years, id: \.self) { year in Text(verbatim: String(year)).tag(Optional(year)) }
+                    if let season, !years.contains(season) { Text(verbatim: String(season)).tag(Optional(season)) }
                     Text("Career totals").tag(Optional<Int>.none)
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("season-stats-season")
+                .accessibilityValue(Text(verbatim: season.map(String.init) ?? "Career totals"))
                 Spacer(minLength: 4)
                 if game.userClub != nil {
                     Picker("Clubs", selection: $ownClub) {
@@ -900,43 +914,46 @@ struct LeagueStatsBoard: View {
                     .accessibilityIdentifier("season-stats-club")
                 }
             }
-            if table == nil {
-                ProgressView("Loading season stats…").frame(maxWidth: .infinity)
-            } else if ranked.isEmpty {
-                Text(verbatim: "No \(group.label.lowercased()) statistics recorded yet.")
-                    .font(.subheadline).foregroundStyle(Color.secondary)
-            } else if showsTable {
-                grid(rows, columns: columns, table: table, club: club)
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        link(row, club: club) {
-                            StatTableRow(rank: ranks(row, in: table) ? String(index + 1) : "", title: row.name,
-                                         subtitle: subtitle(for: row), line: row.line, columns: group.tableColumns,
-                                         sort: sort, showsTable: false, face: game.face(for: row), file: .player(row.id))
-                                .foregroundStyle(Color.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+            if let displayed {
+                let rows = Array(displayed.rows.prefix(shown))
+                if rows.isEmpty {
+                    Text(verbatim: "No \(group.label.lowercased()) statistics recorded yet.")
+                        .font(.subheadline).foregroundStyle(Color.secondary)
+                } else if showsTable {
+                    grid(rows, columns: columns, result: displayed, club: club)
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            link(row, club: club) {
+                                StatTableRow(rank: ranks(row, in: displayed) ? String(index + 1) : "", title: row.name,
+                                             subtitle: subtitle(for: row), line: row.line, columns: group.tableColumns,
+                                             sort: displayed.order.column, showsTable: false, face: game.face(for: row), file: .player(row.id))
+                                    .foregroundStyle(Color.primary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                         }
                     }
                 }
+                if displayed.rows.count > shown {
+                    Button("Show 50 more") { shown += 50 }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("season-stats-more")
+                }
+                if !rows.isEmpty { footer(displayed.table, sortedBy: displayed.order.column) }
+            } else {
+                ProgressView("Loading season stats…").frame(maxWidth: .infinity)
             }
-            if ranked.count > shown {
-                Button("Show 50 more") { shown += 50 }
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("season-stats-more")
-            }
-            if let table, !ranked.isEmpty { footer(table) }
         }
-        .task(id: request) {
-            guard loaded?.request != request,
-                  let table = await LeagueHistoryReader.shared.seasonTable(in: game, group: group, season: season, club: club),
+        .task(id: order) {
+            guard loaded?.order != order,
+                  let result = await LeagueHistoryReader.shared.rankedSeasonStats(in: game, order: order, reusing: displayed?.table),
                   !Task.isCancelled else { return }
-            loaded = (request, table)
+            loaded = result
         }
     }
 
-    private func ranks(_ row: SeasonStatRow, in table: SeasonStatTable?) -> Bool {
-        !sort.isRate || table?.qualifies(row) == true
+    private func ranks(_ row: SeasonStatRow, in result: RankedSeasonStats) -> Bool {
+        !result.order.column.isRate || result.table.qualifies(row)
     }
 
     private func own(_ row: SeasonStatRow) -> Bool {
@@ -975,8 +992,9 @@ struct LeagueStatsBoard: View {
         own(row) ? Color.accentColor.opacity(0.14) : Color.clear
     }
 
-    private func grid(_ rows: [SeasonStatRow], columns: [StatColumn], table: SeasonStatTable?, club: Int?) -> some View {
-        HStack(alignment: .top, spacing: 0) {
+    private func grid(_ rows: [SeasonStatRow], columns: [StatColumn], result: RankedSeasonStats, club: Int?) -> some View {
+        let displayedSort = result.order.column
+        return HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("PLAYER").font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                     .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
@@ -985,7 +1003,7 @@ struct LeagueStatsBoard: View {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     link(row, club: club) {
                         HStack(spacing: 5) {
-                            Text(verbatim: ranks(row, in: table) ? String(index + 1) : "")
+                            Text(verbatim: ranks(row, in: result) ? String(index + 1) : "")
                                 .font(.caption2).monospacedDigit().foregroundStyle(Color.secondary)
                                 .frame(width: rankWidth, alignment: .leading)
                             game.face(for: row)
@@ -1002,7 +1020,7 @@ struct LeagueStatsBoard: View {
                         .background(rowTint(row))
                         .contentShape(Rectangle())
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: spokenName(row, rank: ranks(row, in: table) ? index + 1 : nil)))
+                        .accessibilityLabel(Text(verbatim: spokenName(row, rank: ranks(row, in: result) ? index + 1 : nil)))
                         .accessibilityValue(Text(verbatim: spokenLine(row, columns: columns)))
                     }
                     Divider()
@@ -1012,7 +1030,7 @@ struct LeagueStatsBoard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
-                        ForEach(columns) { column in header(column) }
+                        ForEach(columns) { column in header(column, displaying: result.order) }
                     }
                     .frame(height: 36)
                     Divider()
@@ -1024,8 +1042,8 @@ struct LeagueStatsBoard: View {
                             HStack(spacing: 0) {
                                 ForEach(columns) { column in
                                     Text(verbatim: column.text(row.line))
-                                        .font(.footnote.weight(column == sort ? .bold : .regular)).monospacedDigit()
-                                        .foregroundStyle(column == sort ? Color.accentColor : Color.primary)
+                                        .font(.footnote.weight(column == displayedSort ? .bold : .regular)).monospacedDigit()
+                                        .foregroundStyle(column == displayedSort ? Color.accentColor : Color.primary)
                                         .lineLimit(1).minimumScaleFactor(0.7)
                                         .frame(width: columnWidth, alignment: .trailing)
                                 }
@@ -1044,15 +1062,16 @@ struct LeagueStatsBoard: View {
         }
     }
 
-    private func header(_ column: StatColumn) -> some View {
-        let sorted = column == sort
+    private func header(_ column: StatColumn, displaying order: SeasonStatsOrder) -> some View {
+        let sorted = column == order.column
         return Button {
-            if sorted { ascending.toggle() }
+            if column == sort { ascending.toggle() }
             else {
                 ascending = column.lowerIsBetter
                 sort = column
             }
         } label: {
+            let ascending = order.ascending
             HStack(spacing: 1) {
                 Text(verbatim: column.short).lineLimit(1).minimumScaleFactor(0.7)
                 if sorted {
@@ -1066,12 +1085,12 @@ struct LeagueStatsBoard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Sort by \(column.title)"))
-        .accessibilityValue(Text(sorted ? (ascending ? "Sorted lowest first" : "Sorted highest first") : ""))
+        .accessibilityValue(Text(sorted ? (order.ascending ? "Sorted lowest first" : "Sorted highest first") : ""))
         .accessibilityAddTraits(sorted ? .isSelected : [])
         .accessibilityIdentifier("stat-sort-\(column.rawValue)")
     }
 
-    @ViewBuilder private func footer(_ table: SeasonStatTable) -> some View {
+    @ViewBuilder private func footer(_ table: SeasonStatTable, sortedBy sort: StatColumn) -> some View {
         let scope = season.map { "\(String($0)) regular season" } ?? "Regular seasons on file"
         let count = "\(table.rows.count) \(table.rows.count == 1 ? "player" : "players")"
         Group {
