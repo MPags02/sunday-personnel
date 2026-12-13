@@ -1693,6 +1693,19 @@ public struct FootballGame {
         let runner = rosters[receiver].returner(for: .punt, wear: wear, nearGoal: spot >= 45)
         let coverage = rosters[side].specialTeams(.puntCoverage, specialist: punter, wear: wear)
         let returning = rosters[receiver].specialTeams(.puntReturn, specialist: runner, wear: wear)
+        // The receiving staff's film shows the gunners as the punting coordinator has taught them, so its
+        // read carries the same technique lift the coverage unit plays with.
+        let coached = rosters[side].club.plan.specialTeamsTechnique
+        let receivingRead = rosters[receiver].club.plan.opponentRead
+        // The receiving staff commits its gunner help, and so its rushers, before the snap.
+        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
+                                           aggression: rosters[receiver].club.plan.aggression,
+                                           read: { gunner in
+                                               guard var seen = receivingRead?[gunner.id] else { return gunner.skills }
+                                               seen.technique = min(100, max(0, seen.technique + coached))
+                                               return seen
+                                           }, filmWeight: rosters[receiver].club.plan.returnFilmWeight, seed: random.state)
+        let blockStream = random.state
         let directional = rosters[side].club.plan.directionalPunts == true
         let flight = rosters[side].club.plan.puntFlight(for: punter, toGoal: 100 - spot)
         let aimsToPin = random.unit() < flight.placementChance
@@ -1707,6 +1720,12 @@ public struct FootballGame {
         event.yards = landing - spot
         event.offensiveUnit = coverage.map(\.id)
         event.defensiveUnit = returning.map(\.id)
+        if let block = BlockedPunt.resolve(punter: punter, coverage: coverage, returning: returning, help: help, spot: spot,
+                                           kickingClub: rosters[side].club.id, receivingClub: rosters[receiver].club.id,
+                                           seed: blockStream) {
+            settleBlockedPunt(block, punter: punter, event: &event)
+            return
+        }
         let gunnerSpeed = coverage[SpecialTeamsUnit.puntGunnerSlots].reduce(0.0) { $0 + $1.skills.speed } / 2
         let lead = side == 0 ? record.homePoints - record.awayPoints : record.awayPoints - record.homePoints
         // The punting staff judges the returner through its film read.
@@ -1728,17 +1747,6 @@ public struct FootballGame {
             return
         }
         func pursuit(_ p: Athlete) -> Double { p.skills.speed * 0.6 + p.skills.technique * 0.25 + p.skills.awareness * 0.15 }
-        // The receiving staff's film shows the gunners as the punting coordinator has taught them, so its
-        // read carries the same technique lift the coverage unit plays with.
-        let coached = rosters[side].club.plan.specialTeamsTechnique
-        let receivingRead = rosters[receiver].club.plan.opponentRead
-        let help = PuntRelease.assignments(coverage: coverage, returning: returning, spot: spot,
-                                           aggression: rosters[receiver].club.plan.aggression,
-                                           read: { gunner in
-                                               guard var seen = receivingRead?[gunner.id] else { return gunner.skills }
-                                               seen.technique = min(100, max(0, seen.technique + coached))
-                                               return seen
-                                           }, filmWeight: rosters[receiver].club.plan.returnFilmWeight, seed: random.state)
         let kickSide = random.integer(0...1) == 0 ? -1.0 : 1.0
         let hang = PuntRelease.hangTime(distance: distance, punter: punter, aim: placed.chart.aim, seed: random.next())
         let landingX = kickSide * (80.0 / 3.0 - placed.room)
@@ -1908,6 +1916,42 @@ public struct FootballGame {
             } else {
                 changePossession(at: block.defensiveStart)
             }
+        }
+    }
+
+    private mutating func settleBlockedPunt(_ block: PuntBlock, punter: Athlete, event: inout PlayEvent) {
+        event.puntBlock = block
+        event.yards = block.crossedLine ? block.looseSpot - spot : 0
+        let names = (rosters[0].healthy + rosters[1].healthy).reduce(into: [Int: String]()) { $0[$1.id] = $1.name }
+        let name = { (id: Int?) in id.flatMap { names[$0] } ?? "A teammate" }
+        event.detail = "\(name(block.blockerID)) blocked \(punter.name)'s punt."
+        let kickingSide = side
+        if block.crossedLine {
+            event.detail += " The ball fell past the line, and the return team took over."
+            changePossession(at: block.receivingStart)
+        } else if block.touchdown {
+            event.detail += block.returnYards > 0
+                ? " \(name(block.recovererID)) scooped it and returned it \(block.returnYards) yards for a touchdown."
+                : " \(name(block.recovererID)) fell on it in the end zone for a touchdown."
+            touchdown(for: 1 - kickingSide, event: &event)
+        } else if block.safety {
+            event.detail += block.recovererID == nil ? " The ball went out of the end zone." : " \(name(block.recovererID)) fell on it in the end zone."
+            score(2, for: 1 - kickingSide, event: &event)
+            event.detail += " Safety."
+            changePossession()
+            pendingKickoff = .safety
+        } else if block.recovererID == nil {
+            event.detail += " The ball went out of bounds at the \(yardLine(block.looseSpot)). Turnover on downs."
+            changePossession(at: block.receivingStart)
+        } else if block.recoveringClubID == rosters[kickingSide].club.id {
+            event.detail += " \(name(block.recovererID)) fell on it at the \(yardLine(block.looseSpot)). Turnover on downs."
+            changePossession(at: block.receivingStart)
+        } else if block.returnYards == 0 {
+            event.detail += " \(name(block.recovererID)) fell on it at the \(yardLine(block.looseSpot))."
+            changePossession(at: block.receivingStart)
+        } else {
+            event.detail += " \(name(block.recovererID)) recovered and returned it \(block.returnYards) yards."
+            changePossession(at: block.receivingStart)
         }
     }
 

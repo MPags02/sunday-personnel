@@ -36,6 +36,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     var completionBoundary: CompletionBoundary?
     public var puntFairCatch: PuntFairCatch?
     public var puntChart: PuntChart?
+    /// A punt the return unit got a hand on (#336). Older plays have none.
+    public var puntBlock: PuntBlock?
     public var onside: OnsideKick?
     public var safetyKick: SafetyKick?
     public var kickoffPlacement: KickoffPlacement?
@@ -84,6 +86,11 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
 
     var puntFieldPosition: (receivingSpot: Int, netYards: Int)? {
         guard kind == .punt else { return nil }
+        if let block = puntBlock {
+            // After a score the kicking team's own goal line is where the return team's possession ended.
+            let receiving = block.receivingStart ?? 100
+            return (receiving, 100 - spot - receiving)
+        }
         if let muff = puntChart?.muff {
             let spotAfter = muff.looseSpot == 0 && !muff.lost ? 20 : muff.looseSpot + muff.advance
             return (spotAfter, 100 - spot - spotAfter)
@@ -442,8 +449,11 @@ public struct ProAssignments: Codable, Equatable {
 public struct PuntingLine: Codable, Equatable {
     public var punts = 0, yards = 0, net = 0, insideTwenty = 0, expectedNet = 0
     public var placement: PuntPlacementLine?
+    /// Punts the return unit got a hand on (#336). Older boxes omit it.
+    public var blocked: Int?
     mutating func add(_ other: Self) {
         punts += other.punts
+        if let incoming = other.blocked { blocked = (blocked ?? 0) + incoming }
         yards += other.yards
         net += other.net
         insideTwenty += other.insideTwenty
@@ -651,6 +661,19 @@ public struct GameRecord: Codable, Equatable {
         if let block = event.fieldGoalBlock {
             var blocking = players[block.blockerID]?.kickBlocks ?? KickBlockLine()
             blocking.blocks += 1
+            players[block.blockerID, default: PlayerLine()].kickBlocks = blocking
+            if let recoverer = block.recovererID, block.recoveringClubID != event.offenseID {
+                var recovery = players[recoverer]?.kickBlocks ?? KickBlockLine()
+                recovery.recoveries += 1
+                recovery.returnYards += block.returnYards
+                if block.touchdown { recovery.touchdowns += 1 }
+                players[recoverer, default: PlayerLine()].kickBlocks = recovery
+            }
+        }
+        if let block = event.puntBlock {
+            var blocking = players[block.blockerID]?.kickBlocks ?? KickBlockLine()
+            blocking.blocks += 1
+            blocking.punts = (blocking.punts ?? 0) + 1
             players[block.blockerID, default: PlayerLine()].kickBlocks = blocking
             if let recoverer = block.recovererID, block.recoveringClubID != event.offenseID {
                 var recovery = players[recoverer]?.kickBlocks ?? KickBlockLine()
@@ -980,6 +1003,7 @@ public struct GameRecord: Codable, Equatable {
                 guard let position = event.puntFieldPosition else { break }
                 var punts = players[carrier]?.punting ?? PuntingLine()
                 punts.punts += 1
+                if event.puntBlock != nil { punts.blocked = (punts.blocked ?? 0) + 1 }
                 punts.yards += event.yards
                 punts.net += position.netYards
                 punts.expectedNet += min(38, max(0, 100 - event.spot - 10))
