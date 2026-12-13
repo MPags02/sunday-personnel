@@ -1704,9 +1704,6 @@ public struct FootballGame {
         guard [.run,.completion,.incompletion,.sack,.scramble,.fumble,.interception].contains(originalKind) else { return false }
         let contact = random.unit()
         let holding = max(0.007, 0.017 + (group.rush - group.protection) * 0.0004)
-        let targetOpen = event.pass?.targetOpen
-        let interfered = event.pass?.target != nil && targetOpen == true
-            && [.incompletion,.interception].contains(originalKind)
         if var flag = event.offensivePassFoul {
             let offender = group.offense.first { $0.id == flag.offenderID }
             let name = offender.map { " on \($0.name)" } ?? ""
@@ -1733,9 +1730,12 @@ public struct FootballGame {
             event.yards = -min(10, spot / 2)
             let flag = offender.map { "Holding on \($0.name) during the block." } ?? "Offensive holding."
             event.detail = flag + " The down is replayed."
-        } else if interfered && contact > 0.967 {
+        } else if contact > 0.967, [.incompletion, .interception].contains(originalKind),
+                  let pass = event.pass, pass.target != nil, pass.targetOpen == true,
+                  pass.lineDeflection == nil, let depth = pass.targetAirYards, depth > 1 {
+            // Keep the draw that formerly supplied the yardage so unchanged spots preserve the game stream.
+            _ = random.next()
             event.kind = .defensivePenalty
-            let depth = event.pass?.target == .downfield ? random.integer(12...28) : random.integer(3...10)
             event.yards = min(99 - spot, depth)
             let defender = event.targetDefender
             let name = group.defense.first { $0.id == defender }?.name ?? group.corner.name
