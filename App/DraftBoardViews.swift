@@ -596,13 +596,21 @@ struct ScoutedRatingRow: View {
     var body: some View {
         if let low = rating.low, let high = rating.high, !typeSize.isAccessibilitySize {
             HStack(spacing: 10) {
-                Text(verbatim: rating.label).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
-                ReadRangeBar(low: low, high: high).frame(width: 96)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: rating.label).font(.subheadline)
+                    if rating.publicTape == true {
+                        Text("Public tape").font(.caption2).foregroundStyle(Color.secondary)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                ReadRangeBar(low: low, high: high, nowColor: rating.publicTape == true ? Color.secondary.opacity(0.6) : Color.primary)
+                    .frame(width: 96)
                 Text(verbatim: "\(low)\u{2060}–\u{2060}\(high)").font(.subheadline.weight(.semibold)).monospacedDigit()
                     .frame(minWidth: 58, alignment: .trailing)
             }
         } else {
-            let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+            let estimate = if let low = rating.low, let high = rating.high {
+                rating.publicTape == true ? "\(low)–\(high) · public tape" : "\(low)–\(high)"
+            } else { "Unscouted" }
             LabeledContent(rating.label, value: estimate).monospacedDigit()
         }
     }
