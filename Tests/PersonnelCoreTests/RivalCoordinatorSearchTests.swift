@@ -177,6 +177,40 @@ final class RivalCoordinatorSearchTests: XCTestCase {
                        1_800.0 / 1_800, accuracy: 1e-9)
     }
 
+    func testOneCompletedSeasonScanCreditsBothUnitsAndRetiredPlayers() throws {
+        var (game, user, rival) = try market()
+        game.market?.phase = .review
+        let year = game.year
+        game.history = [SeasonFinish(year: year, champion: 0, runnerUp: 1, standings: Standings.table(game.schedule))]
+        let returning = try XCTUnwrap(game.clubs[rival].players.first)
+        game.market?.contracts[returning.id] = try Deal(annual: 1_000, years: 3, guaranteed: 0, shape: .even)
+
+        var total = PlayerLine()
+        total.schemeSnaps = ["offense/Quick game": 310, "defense/Split safety": 90]
+        var here = PlayerLine()
+        here.schemeSnaps = ["offense/Quick game": 100, "defense/Split safety": 50]
+        var elsewhere = PlayerLine()
+        elsewhere.schemeSnaps = ["offense/Quick game": 210, "defense/Split safety": 40]
+        let split = PlayerSeason(year: year, club: user, line: total, splits: [rival: here, user: elsewhere])
+        game.playerHistory = [returning.id: [split]]
+
+        var old = PlayerLine()
+        old.schemeSnaps = ["offense/Quick game": 200, "defense/Split safety": 25]
+        game.historyArchive.filed[90_001] = try XCTUnwrap(FiledPlayerSeasons([PlayerSeason(year: year, club: rival, line: old)]))
+        game.historyArchive.filed[90_002] = try XCTUnwrap(FiledPlayerSeasons([PlayerSeason(year: year - 1, club: rival, line: old)]))
+
+        game.teamStatistics = nil
+        XCTAssertEqual(game.coordinatorSeasonSnaps(in: year)[rival], [.offense: 100, .defense: 50])
+        game.teamStatistics = [:]
+        let counts = game.coordinatorSeasonSnaps(in: year)
+        XCTAssertEqual(counts[rival], [.offense: 300, .defense: 75])
+        XCTAssertEqual(counts[user], [.offense: 210, .defense: 40])
+        XCTAssertEqual(game.coordinatorSeasonSnaps(in: year, at: rival), [rival: [.offense: 300, .defense: 75]])
+        let cached = game.returningSystemWork(for: .offense, at: rival, lastSeasonUnitSnaps: counts[rival]?[.offense])
+        XCTAssertEqual(cached["offense/Quick game"] ?? 0, 310.0 / 3 / 300, accuracy: 1e-9)
+        XCTAssertEqual(cached, game.returningSystemWork(for: .offense, at: rival))
+    }
+
     func testTheInstalledSystemFilmAndPriceSettleOtherwiseEqualCoaches() throws {
         var (game, _, rival) = try market()
         let head = try XCTUnwrap(game.staffOffice?.staffs[rival].firstIndex { $0.role == .head })
