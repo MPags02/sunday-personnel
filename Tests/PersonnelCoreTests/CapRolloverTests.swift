@@ -70,12 +70,17 @@ final class CapRolloverTests: XCTestCase {
 
     func testOfferCanUseCarryThisYearAndStillNeedsFutureFunding() throws {
         var game = Career(seed: 918)
-        let club = game.clubs[game.openings[0]]
         let original = try XCTUnwrap(game.market)
         let player = try XCTUnwrap(original.freeAgents.first { $0.age >= 27 })
-        let unadjusted = game.signingRoom(original, club: club, signing: player.position)
-        let offer = try Deal(annual: unadjusted + 1_000, years: 2, guaranteed: 0, shape: .even)
-        let before = try game.contractOutlook(for: player, club: club.id, deal: offer, extending: false)
+        // A club whose second season can fund the offer, so only this year's room decides whether it fits.
+        var found: (club: GameClub, offer: Deal, before: ContractOutlook)?
+        for club in game.clubs where found == nil {
+            let unadjusted = game.signingRoom(original, club: club, signing: player.position)
+            let offer = try Deal(annual: unadjusted + 1_000, years: 2, guaranteed: 0, shape: .even)
+            let outlook = try game.contractOutlook(for: player, club: club.id, deal: offer, extending: false)
+            if outlook.seasons[1].room >= 0 { found = (club, offer, outlook) }
+        }
+        let (club, offer, before) = try XCTUnwrap(found)
         XCTAssertEqual(before.seasons[0].room, -1_000)
         XCTAssertFalse(before.fitsCap)
 
