@@ -1,37 +1,24 @@
-name: Diagnose Week One broadcast launch time
+name: Isolate the Week One film-fit cost
 on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PRODUCT: e7951fa89d4db26402e5d8f958bf25e9d0f00665
+  DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
 jobs:
-  measure:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: published-settings
-            ref: 61fd5545e9c1e4979c49fef31066e425d17c666f
-          - name: atomic-settings
-            ref: 2efe80b01f66d33c8eb49955cc17fd2de57f7563
-          - name: atomic-typography
-            ref: e7951fa89d4db26402e5d8f958bf25e9d0f00665
-          - name: source-rehearsal-typography
-            ref: cc66d727f49ead9beec5249649be64cf39ea25df
+  compare:
     runs-on: macos-26
     timeout-minutes: 25
-    env:
-      PRODUCT: ${{ matrix.ref }}
-      ARM: ${{ matrix.name }}
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Split the native fixture's simulation, save and shelf read
+      - name: Compare the original film fit with one prepared fit
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           git fetch --no-tags --depth=1 origin "$PRODUCT"
-          scratch="$(mktemp -d "$RUNNER_TEMP/week-one.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/week-one-fit.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           git archive "$PRODUCT" Sources/PersonnelCore UITests/Fixtures/week1-72431.career.lzma | tar -x -C "$scratch"
           python3 -B - "$scratch" <<'PY'
@@ -41,15 +28,20 @@ jobs:
           root = Path(argv[1])
           source = root / 'UITests/Fixtures/week1-72431.career.lzma'
           (root / 'week1.career').write_bytes(lzma.decompress(source.read_bytes()))
+          source = root / 'Sources/PersonnelCore/League/FilmBaseline.swift'
+          text = source.read_text()
+          needle = '    func computedFilmBaselines() -> FilmBaselines {\n'
+          assert text.count(needle) == 1
+          source.write_text(text.replace(needle, needle + '        FilmFitProbe.computations += 1\n'))
           PY
           shasum -a 256 "$scratch/week1.career"
           swiftc -O -whole-module-optimization -swift-version 5 \
             "$scratch"/Sources/PersonnelCore/{Football,League}/*.swift \
-            Tools/Experiments/BroadcastSnapList/WeekOneProbe.swift -o "$scratch/measure"
-          SWIFT_DETERMINISTIC_HASHING=1 "$scratch/measure" "$scratch" | tee "$RUNNER_TEMP/week-one-${ARM}.json"
+            Tools/Experiments/BroadcastSnapList/WeekOneFilmFitProbe.swift -o "$scratch/measure"
+          SWIFT_DETERMINISTIC_HASHING=1 "$scratch/measure" "$scratch" | tee "$RUNNER_TEMP/week-one-film-fit.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: week-one-${{ matrix.name }}
-          path: ${{ runner.temp }}/week-one-${{ matrix.name }}.json
+          name: week-one-film-fit
+          path: ${{ runner.temp }}/week-one-film-fit.json
           if-no-files-found: error
           retention-days: 5
