@@ -50,6 +50,27 @@ final class EmergencyPlacekickTests: XCTestCase {
         XCTAssertEqual(call(strong, 81, 10, 0.5), .kick)
     }
 
+    func testAChanceToScoreNowCutsTheFieldGoalPremium() throws {
+        let team = league.clubs[0]
+        let attackers = try AvailableRoster(team)
+        let defenders = try AvailableRoster(league.clubs[1])
+        let kicker = Placekicking(attackers.placekicker)
+        var staff = team.plan
+        staff.fourthDownWillingness = 0.5
+        staff.situationalJudgment = nil
+
+        func calledOffense(spot: Int) -> Int {
+            (0..<1_000).count { draw in
+                kicker.longFourthDown(spot: spot, toGo: 4, quarter: 1, seconds: 450, scoreMargin: 0,
+                    offense: attackers, defense: defenders, staff: staff, draw: Double(draw) / 1_000) == .offense
+            }
+        }
+
+        let goalToGo = calledOffense(spot: 96)
+        XCTAssertGreaterThan(goalToGo, calledOffense(spot: 95))
+        XCTAssertLessThan(goalToGo, 1_000)
+    }
+
     func testFourthDownWillingnessRespondsToStaffAndTimeLeftForAnotherDrive() throws {
         let team = league.clubs[0]
         let attackers = try AvailableRoster(team)
