@@ -30,9 +30,10 @@ private struct GameLogFigures: View {
 
     var body: some View {
         ForEach(columns) { column in
-            Text(verbatim: column.text(value(column)))
+            let figure = value(column)
+            Text(verbatim: column.text(figure))
                 .font(.footnote.weight(bold || column == marked ? .bold : .regular)).monospacedDigit()
-                .foregroundStyle(value(column) == nil ? Color.secondary : Color.primary)
+                .foregroundStyle(figure == nil ? Color.secondary : Color.primary)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: GameLogLayout.figure, alignment: .trailing)
         }
@@ -146,28 +147,10 @@ struct GameLogRow: View {
 
 struct GameLogTotals: View {
     let count: Int
-    let value: (GameLogFigure) -> Double?
+    let figures: [GameLogFigure: Double]
     let columns: [GameLogFigure]
     var marked: GameLogFigure?
     var linked = true
-
-    init(games: [LeaderGameLine], columns: [GameLogFigure], marked: GameLogFigure? = nil, linked: Bool = true) {
-        count = games.count
-        value = { games.total($0) }
-        self.columns = columns
-        self.marked = marked
-        self.linked = linked
-    }
-
-    /// The totals of full box lines, such as a playoff record.
-    init(count: Int, total: PlayerLine, columns: [GameLogFigure], linked: Bool = true) {
-        self.count = count
-        let figures = total.gameLogFigures
-        value = { figures[$0] }
-        self.columns = columns
-        marked = nil
-        self.linked = linked
-    }
 
     var body: some View {
         HStack(spacing: GameLogLayout.spacing) {
@@ -175,7 +158,7 @@ struct GameLogTotals: View {
                 .font(.footnote.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 .frame(width: GameLogLayout.week, alignment: .leading)
             Text("Total").font(.footnote.weight(.bold)).frame(maxWidth: .infinity, alignment: .leading)
-            GameLogFigures(columns: columns, value: value, marked: marked, bold: true)
+            GameLogFigures(columns: columns, value: { figures[$0] }, marked: marked, bold: true)
             if linked {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).hidden().accessibilityHidden(true)
             }

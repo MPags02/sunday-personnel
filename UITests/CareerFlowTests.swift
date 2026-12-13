@@ -1286,6 +1286,16 @@ final class CareerFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["League leaders"].waitForExistence(timeout: 10))
         XCTAssertTrue(leader.waitForExistence(timeout: 10))
         capture("League leaders", in: app)
+
+        tap(app.buttons["Top 50 by statistic"], app: app)
+        let leagueLeader = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'league-leader-'")).firstMatch
+        tap(leagueLeader, app: app, pastName: true)
+        tap(app.buttons["Games"], app: app)
+        let game = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'player-game-log-entry-'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        let total = app.staticTexts["Total"]
+        for _ in 0..<8 where !total.isHittable { app.swipeUp() }
+        XCTAssertTrue(total.isHittable)
     }
 
     /// The coaching staff, the last game's box score and a player's file are each one tap away (#500).
@@ -2455,6 +2465,11 @@ final class CareerFlowTests: XCTestCase {
 
         let season = app.buttons["game-log-season"]
         XCTAssertTrue(games(in: 2026).waitForExistence(timeout: 15))
+        let header = app.descendants(matching: .any)["player-game-log-identity"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 15))
+        let playerLabel = header.label
+        XCTAssertTrue(playerLabel.contains("WR") && playerLabel.contains("overall"), playerLabel)
+        XCTAssertTrue(app.staticTexts["Total"].waitForExistence(timeout: 10))
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == YES AND enabled == YES"),
                                               object: season)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
@@ -2466,10 +2481,13 @@ final class CareerFlowTests: XCTestCase {
         tap(period.buttons["Playoffs"], app: app)
         XCTAssertTrue(app.navigationBars["Playoff statistics"].waitForExistence(timeout: 10))
         XCTAssertFalse(season.exists)
+        XCTAssertEqual(header.label, playerLabel)
         tap(period.buttons["Regular season"], app: app)
         XCTAssertTrue(games(in: 2025).waitForExistence(timeout: 15))
         tap(season, app: app)
         tap(app.buttons["2026"], app: app)
         XCTAssertTrue(games(in: 2026).waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Total"].waitForExistence(timeout: 10))
+        XCTAssertEqual(header.label, playerLabel)
     }
 }
