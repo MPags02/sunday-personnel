@@ -69,6 +69,69 @@ final class ContractRestructureTests: XCTestCase {
         XCTAssertEqual(closing.remainingBonus(for: player.id), 2_668)
     }
 
+    func testQuoteMatchesBookedCapRoomWithPriorBonusAndReserveEntries() throws {
+        var (career, club, player) = try careerWithVeteran()
+        career.market?.extensions[player.id] = try Deal(annual: 14_000, years: 2, guaranteed: 7_000, shape: .even)
+        try career.market?.convertSalary(2_001, for: player.id, club: club, week: 1)
+        let team = career.clubs[club]
+        career.week = 8
+        career.market?.recordActiveWeek(7, clubs: career.clubs)
+        career.market?.closeCapYear(career.year - 1, clubs: [team])
+
+        // Older saves can still carry an active player's entry on an injured list.
+        var reserves = career.market?.reserves ?? ReserveLists()
+        reserves.injured[club] = [player]
+        career.market?.reserves = reserves
+        let before = try XCTUnwrap(career.market)
+        XCTAssertGreaterThan(before.activePayroll?.earnedByClub[club]?[player.id] ?? 0, 0)
+        XCTAssertGreaterThan(before.capRollover?.amount(for: club) ?? 0, 0)
+        let limit = career.contractRestructureLimit(player.id)
+        XCTAssertGreaterThan(limit, 1_113)
+        for amount in [2, 1_113, limit] {
+            let quote = try career.restructureQuote(for: player.id, amount: amount)
+            var posted = before
+            try posted.convertSalary(amount, for: player.id, club: club, week: career.week)
+            XCTAssertEqual(quote.roomCreated, posted.capRoom(for: team) - before.capRoom(for: team))
+            XCTAssertEqual(quote.seasons.count, 5)
+            XCTAssertEqual(quote.seasons.map(\.room), (0..<5).map { posted.capRoom(for: team, year: $0) })
+            XCTAssertEqual(quote.seasons.first?.capCharge,
+                           (posted.contracts[player.id]?.current ?? 0) + posted.scheduledBonus(for: player.id)
+                               + (posted.activePayroll?.earnedByClub[club]?[player.id] ?? 0))
+            XCTAssertEqual(quote.newGuarantee,
+                           amount + (posted.contracts[player.id]?.guaranteed ?? 0) - (before.contracts[player.id]?.guaranteed ?? 0))
+            XCTAssertEqual(career.market, before)
+        }
+    }
+
+    func testCampConversionMatchesPostingAcrossTheCapCutoff() throws {
+        var (career, club, player) = try careerWithVeteran()
+        let other = try XCTUnwrap(career.clubs.first { $0.id != club })
+        var roster = Array(career.clubs[club].players.prefix(53))
+        roster.append(contentsOf: other.players.prefix(54 - roster.count))
+        XCTAssertEqual(roster.count, 54)
+        career.market?.phase = .camp
+        for teammate in roster where teammate.id != player.id {
+            career.market?.contracts[teammate.id] = try Deal(annual: 5_000, years: 2, guaranteed: 0, shape: .even)
+        }
+        var reserves = career.market?.reserves ?? ReserveLists()
+        reserves.injured[club] = [player]
+        career.market?.reserves = reserves
+        let before = try XCTUnwrap(career.market)
+
+        // Include an older duplicated assignment, with amounts that leave the salary above or move it below $5m.
+        for copies in 1...2 {
+            career.clubs[club].players = copies == 1 ? roster : roster + [player]
+            let team = career.clubs[club]
+            for amount in [3_000, 8_000] {
+                let quote = try career.restructureQuote(for: player.id, amount: amount)
+                var posted = before
+                try posted.convertSalary(amount, for: player.id, club: club, week: 1)
+                XCTAssertEqual(quote.roomCreated, posted.capRoom(for: team) - before.capRoom(for: team))
+                XCTAssertEqual(quote.seasons.map(\.room), (0..<3).map { posted.capRoom(for: team, year: $0) })
+            }
+        }
+    }
+
     func testTradeAndReleaseAccelerateOnlyThePayingClubsRemainingBonus() throws {
         var (career, club, player) = try careerWithVeteran()
         try career.restructure(player.id, amount: 6_000)
