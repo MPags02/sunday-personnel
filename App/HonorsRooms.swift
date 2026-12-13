@@ -378,7 +378,19 @@ private struct RecordSummary {
     let coaches: [CoachRecord]
 }
 
+private struct ClubHonorees {
+    let winners: [ClubAwardWinner]
+    let members: [HallOfFameCandidate]
+}
+
 extension LeagueHistoryReader {
+    fileprivate func clubHonorees(in game: Career, club: Int) -> ClubHonorees? {
+        guard let winners = try? game.clubAwardWinners(club, checkingCancellation: { try Task.checkCancellation() }),
+              let members = try? game.clubHallOfFamers(club, checkingCancellation: { try Task.checkCancellation() }),
+              !Task.isCancelled else { return nil }
+        return ClubHonorees(winners: winners, members: members)
+    }
+
     func honorYears(in game: Career) -> [Int]? {
         try? game.honorSeasons(checkingCancellation: { try Task.checkCancellation() })
     }
@@ -653,10 +665,12 @@ struct ClubHistoryRoom: View {
     let game: Career
     let club: Int
     @State private var loadedLeaders: (RecordRead, [RecordCategory: RecordEntry])?
+    @State private var loadedHonorees: (RecordRead, ClubHonorees)?
 
     var body: some View {
         let request = RecordRead(game, club: club)
         let leaders = loadedLeaders.flatMap { $0.0 == request ? $0.1 : nil }
+        let honorees = loadedHonorees.flatMap { $0.0 == request ? $0.1 : nil }
         let titles = game.clubChampionships(club)
         let seasons = game.clubSeasonHistory(club)
         let wins = seasons.reduce(0) { $0 + $1.standing.wins }, losses = seasons.reduce(0) { $0 + $1.standing.losses }
@@ -731,8 +745,10 @@ struct ClubHistoryRoom: View {
                     ProgressView("Loading career leaders…")
                 }
             }
-            let winners = game.clubAwardWinners(club)
-            if !winners.isEmpty {
+            if honorees == nil {
+                Section { ProgressView("Loading club honors…") }
+            }
+            if let winners = honorees?.winners, !winners.isEmpty {
                 Section("Award winners") {
                     ForEach(winners) { winner in
                         HonoreeLink(game: game, player: winner.player) {
@@ -742,8 +758,7 @@ struct ClubHistoryRoom: View {
                     }
                 }
             }
-            let members = game.clubHallOfFamers(club)
-            if !members.isEmpty {
+            if let members = honorees?.members, !members.isEmpty {
                 Section("Hall of Famers") {
                     ForEach(members) { member in
                         HonoreeLink(game: game, player: member.player) {
@@ -762,6 +777,12 @@ struct ClubHistoryRoom: View {
                   let leaders = await LeagueHistoryReader.shared.clubCareerLeaders(in: game, categories: Self.categories, club: club),
                   !Task.isCancelled else { return }
             loadedLeaders = (request, leaders)
+        }
+        .task(id: request) {
+            guard loadedHonorees?.0 != request,
+                  let honorees = await LeagueHistoryReader.shared.clubHonorees(in: game, club: club),
+                  !Task.isCancelled else { return }
+            loadedHonorees = (request, honorees)
         }
         .navigationTitle("\(game.clubs[club].name) history").playerFiles()
     }
