@@ -62,6 +62,7 @@ extension Career {
         if office.recruitedForExhibition != exhibition || rookieBid {
             try resolveMarketRound(settlingWaivers: false, automaticCampRecruitment: true)
         }
+        fillRivalCamps()
     }
 
     /// A camp contract buys a real place on the preseason roster. The regular cutdown still decides the 53.
