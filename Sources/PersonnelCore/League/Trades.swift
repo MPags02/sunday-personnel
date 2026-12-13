@@ -637,13 +637,7 @@ public extension Career {
                 clubs[club].move(player.id, to: rank)
             }
         }
-        let newOwners = Dictionary(uniqueKeysWithValues: trade.offered.picks.map { ($0,trade.seller) } + trade.wanted.picks.map { ($0,trade.buyer) })
-        for i in pickRights?.indices ?? 0..<0 {
-            if let id = pickRights?[i].id, let owner = newOwners[id] { pickRights?[i].owner = owner }
-        }
-        for i in draft?.order.indices ?? 0..<0 {
-            if let id = draft?.order[i].id, let owner = newOwners[id] { draft?.order[i].owner = owner }
-        }
+        transferTradePicks(trade)
         func package(_ players: [Athlete], _ picks: [Int]) -> String {
             let labels = (pickRights ?? []).filter { picks.contains($0.id) }.map {
                 "\(pickLabel($0)) (\(clubs[$0.original].name))"
@@ -656,6 +650,16 @@ public extension Career {
                            clubs: [trade.buyer,trade.seller], players: (sent + acquired).map(\.id))
         tradeInbox?.removeAll { $0.id == trade.id }
         refreshTradeCalls()
+    }
+
+    internal mutating func transferTradePicks(_ trade: TradeProposal) {
+        let newOwners = Dictionary(uniqueKeysWithValues: trade.offered.picks.map { ($0,trade.seller) } + trade.wanted.picks.map { ($0,trade.buyer) })
+        for i in pickRights?.indices ?? 0..<0 {
+            if let id = pickRights?[i].id, let owner = newOwners[id] { pickRights?[i].owner = owner }
+        }
+        for i in draft?.order.indices ?? 0..<0 {
+            if let id = draft?.order[i].id, let owner = newOwners[id] { draft?.order[i].owner = owner }
+        }
     }
 
     func counteroffer(to trade: TradeProposal) -> TradeProposal? {
