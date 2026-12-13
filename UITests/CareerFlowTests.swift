@@ -183,13 +183,17 @@ final class CareerFlowTests: XCTestCase {
         selectTab("Personnel", in: app)
         // This frozen contract has two remaining years and enough future cap room for the quoted bonus.
         let veteran = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Manuel Lowe")).firstMatch
+        func figure(_ label: String, from details: String) throws -> String {
+            let prefix = label + " "
+            let column = try XCTUnwrap(details.split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespaces)
+            }.first { $0.hasPrefix(prefix + "$") && $0.hasSuffix("M") })
+            return String(column.dropFirst(prefix.count))
+        }
         func payrollCapHit() throws -> Decimal {
             for _ in 0..<6 where !veteran.isHittable { app.swipeUp() }
             let details = try XCTUnwrap(veteran.value as? String)
-            let column = try XCTUnwrap(details.split(separator: ",").map {
-                $0.trimmingCharacters(in: .whitespaces)
-            }.first { $0.hasPrefix("Cap hit $") && $0.hasSuffix("M") })
-            let amount = column.dropFirst("Cap hit $".count).dropLast()
+            let amount = try figure("Cap hit", from: details).dropFirst().dropLast()
             return try XCTUnwrap(Decimal(string: String(amount), locale: Locale(identifier: "en_US_POSIX")))
         }
         let originalCapHit = try payrollCapHit()
@@ -207,11 +211,16 @@ final class CareerFlowTests: XCTestCase {
         tap(app.buttons["release-player"], app: app)
         XCTAssertTrue(app.descendants(matching: .any)["release-cap-years"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["release-room-after"].exists)
+        let releaseYear = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label MATCHES %@", "^[0-9]{4}, Dead cap .+, Cap savings .+$")).firstMatch
+        XCTAssertTrue(releaseYear.waitForExistence(timeout: 10))
+        let quotedSavings = try figure("Cap savings", from: releaseYear.label)
         tap(app.buttons["keep-player"], app: app)
         XCTAssertTrue(app.navigationBars["Contract"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Personnel"].waitForExistence(timeout: 10))
         XCTAssertEqual(try payrollCapHit(), originalCapHit - Decimal(5) / 10)
+        XCTAssertEqual(try figure("Cap savings this season if cut", from: XCTUnwrap(veteran.value as? String)), quotedSavings)
     }
 
     func testScheduleDeskArchiveRoutesOpenTheSamePlayoffGames() throws {

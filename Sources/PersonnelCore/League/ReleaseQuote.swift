@@ -41,6 +41,36 @@ public extension Career {
         }
     }
 
+    /// This year's cap savings for each player the GM can release from the active payroll.
+    func payrollReleaseSavings() -> [Int: Int] {
+        guard let clubID = userClub, let ledger = market else { return [:] }
+        let club = clubs[clubID]
+        let committed = ledger.committed(club)
+        let room = ledger.adjustedCap(for: clubID) - committed
+        let retained = (ledger.reserves?.practice[clubID] ?? []) + (ledger.reserves?.injured[clubID] ?? [])
+        let assignments = (club.players + retained).reduce(into: [Int: Int]()) {
+            $0[$1.id, default: 0] += 1
+        }
+        var savings: [Int: Int] = [:]
+        for (index, player) in club.players.enumerated() {
+            let id = player.id
+            guard (try? ledger.checkActiveRelease(id, from: club, availableRoom: room)) != nil else { continue }
+            if assignments[id, default: 0] > 1 {
+                // Releasing the contract also removes the charge from any duplicate roster assignment.
+                savings[id] = releaseQuote(for: id)?.years.first?.savings
+                continue
+            }
+            // The live cap calculator accounts for the salary that moves above the cutoff in camp.
+            var remaining = club
+            remaining.players.remove(at: index)
+            let outgoingSalary = committed - ledger.committed(remaining)
+            let guaranteedCharge = ledger.releaseCharges(for: id).first ?? 0
+            let bonus = ledger.bonusProration?[id]?.club == clubID ? ledger.bonusAcceleration(for: id) : 0
+            savings[id] = outgoingSalary - guaranteedCharge - bonus
+        }
+        return savings
+    }
+
     /// The cap consequences of releasing one of the GM's own players today.
     func releaseQuote(for player: Int) -> ReleaseQuote? {
         guard let club = userClub, let ledger = market, let deal = ledger.contracts[player],
