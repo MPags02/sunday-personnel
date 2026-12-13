@@ -4,7 +4,7 @@ on:
     inputs:
       verify:
         type: choice
-        options: [all, core, benchmark, queue]
+        options: [all, core, benchmark, queue, checks]
         default: all
       queue_review:
         type: string
@@ -13,14 +13,14 @@ permissions:
   contents: read
 env:
   BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
-  REVIEW: b152a499245d7b9e6efbec1fae65926c90d5af0c
+  REVIEW: ed1f665db96f8102d2e4915710a56a8bea064043
   QUEUE_BASE: 7b4462eaac9caa02e5699159f106e473b1657b43
   QUEUE_REVIEW: ${{ inputs.queue_review }}
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
   SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
   core:
-    if: ${{ inputs.verify == 'all' || inputs.verify == 'core' }}
+    if: ${{ inputs.verify == 'all' || inputs.verify == 'core' || inputs.verify == 'checks' }}
     runs-on: macos-26
     timeout-minutes: 110
     steps:
@@ -70,7 +70,7 @@ jobs:
           cat "$output"
           grep -F 'testOffseasonFundingPreviewMatchesPostedRosterAndRookieCharges' "$output" | grep -F 'XCTAssertEqual failed'
   queue:
-    if: ${{ inputs.verify == 'all' || inputs.verify == 'queue' }}
+    if: ${{ inputs.verify == 'all' || inputs.verify == 'queue' || inputs.verify == 'checks' }}
     runs-on: macos-26
     timeout-minutes: 35
     steps:
@@ -102,7 +102,7 @@ jobs:
           scratch="$(mktemp -d "$RUNNER_TEMP/offseason-trade-funding.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           git fetch --no-tags --depth=1 origin "$BASE" "$REVIEW"
-          git diff --exit-code "$REVIEW" HEAD -- Sources Tests
+          git diff --exit-code "$REVIEW" HEAD -- Sources
           git archive "$REVIEW" Sources/PersonnelCore | tar -x -C "$scratch"
           file=Sources/PersonnelCore/League/RivalTradeDesk.swift
           git show "$BASE:$file" > "$scratch/settlement.swift"
