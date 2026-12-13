@@ -3,36 +3,56 @@ import statistics
 import sys
 from pathlib import Path
 
-
-def load(root, name):
-    return json.loads((root / name).read_text())
-
-
 root = Path(sys.argv[1])
-print("| Career seasons | Layout | Retirees | Vault MiB, inline → filed | Open change | Retained change | Peak change | Twelve lookups | Full scan |")
-print("| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
-for age in (2, 30):
-    stage = load(root, f"{age}-stage.json")
-    assert stage["seasons"] == age and stage["groups"] > 0
-    for arm in ("indexed", "packed"):
-        changes = {key: [] for key in ("openSeconds", "retained", "peak", "lookupSeconds", "scanSeconds")}
-        for pair in range(1, 7):
-            base, review = (load(root, f"{age}-{name}-{pair}.json") for name in ("inline", arm))
-            assert (base["arm"], review["arm"]) == ("inline", arm)
-            assert base["retireeCount"] == review["retireeCount"] == stage["retirees"]
-            for key in ("metadataSignature", "lookupSignature", "scanSignature"):
-                assert base[key] == review[key], (age, pair, key)
-            changes["retained"].append((review["retained"] - review["before"]) - (base["retained"] - base["before"]))
-            for key in changes.keys() - {"retained"}:
-                changes[key].append(review[key] - base[key])
-        mib = 2**20
-        sizes = f'{stage["originalVaultBytes"]/mib:.2f} → {stage[f"{arm}VaultBytes"]/mib:.2f}'
-        cells = []
-        for key, values in changes.items():
-            scale, unit = (1/mib, "MiB") if key in ("retained", "peak") else (1000, "ms")
-            win = sum(value < 0 for value in values)
-            cells.append(f"{statistics.median(values)*scale:+.2f} {unit} ({win}/6 lower)")
-        print(f'| {age} | {arm} | {stage["retirees"]:,} | {sizes} | ' + " | ".join(cells) + " |")
+age = int(sys.argv[2])
+
+
+def load(name):
+    return json.loads((root / f"{name}.json").read_text())
+
+
+migration = load("migration")
+verified = load("verification")
+assert migration["age"] == verified["age"] == age and migration["exactBackup"]
+assert migration["profiles"] > 0 and verified["equalCareer"] and verified["exportAndImport"]
+assert verified["damagedDirectories"] == verified["damagedProfileGroups"] == 1 and verified["futureRejected"]
+print(f"Season {age} · {migration['profiles']:,} archived retired profiles")
+print(f"First conversion: {migration['seconds']:.3f} s · {migration['bytes'] / 2**20:.2f} MiB")
 print()
-print("Each measured open reads and decompresses the whole saved vault, then decodes only the retired-player field.")
-print("Filed layouts validate every group. Other vault fields, every original profile and the sampled full-card reads match.")
+print("| Measure | V8 median | Packed median | Median paired change | Packed lower |")
+print("| --- | ---: | ---: | ---: | ---: |")
+base = [load(f"control-{pair}") for pair in range(1, 7)]
+packed = [load(f"packed-{pair}") for pair in range(1, 7)]
+for reference, archive in zip(base, packed, strict=True):
+    assert reference["arm"] == "control" and archive["arm"] == "packed"
+    assert reference["age"] == archive["age"] == age
+    assert reference["retireeCount"] == archive["retireeCount"]
+    assert reference["filedCount"] == 0 and archive["filedCount"] == migration["profiles"]
+    assert reference["firstVersion"] == reference["secondVersion"] == 8
+    assert archive["firstVersion"] == archive["secondVersion"] == 9001
+    assert reference["identicalWarmVault"] and archive["identicalWarmVault"]
+    for row in (reference, archive):
+        row["retained"] = row["openedFootprint"] - row["initialFootprint"]
+
+for name, key in (
+    ("Cold open", "openSeconds"), ("Read directory", "identitySeconds"),
+    ("Read twelve profiles", "selectedReadSeconds"), ("Advance one week", "weekSeconds"),
+    ("Autosave after advance", "saveSeconds"), ("Warm repeated autosave", "warmSaveSeconds"),
+    ("Retained above starting footprint", "retained"), ("Cold open peak", "openPeak"),
+    ("Peak through advance", "weekPeak"), ("Peak through first autosave", "savePeak"),
+    ("Whole checkpoint", "checkpointBytes"),
+):
+    scale, unit = (1_000, "ms") if key.endswith("Seconds") else (2**-20, "MiB")
+    original, revised = ([row[key] * scale for row in arm] for arm in (base, packed))
+    pairs = [b - a for a, b in zip(original, revised, strict=True)]
+    print(f"| {name} | {statistics.median(original):,.2f} {unit} | {statistics.median(revised):,.2f} {unit} |"
+          f" {statistics.median(pairs):+,.2f} {unit} | {sum(d < 0 for d in pairs)}/6 |")
+print()
+print("All pairs preserved the prior primary bytes as the backup and reused the exact vault at a repeated save.")
+print("Verified complete matching careers after Week 2, export and import, both corruption paths, and newer-version protection.")
+if age == 2:
+    rollover = load("rollover")
+    assert rollover["oldYears"] == age and rollover["newYears"] == age + 1
+    assert rollover["reusedSegments"] > 0 and rollover["newProfiles"] > 0
+    print(f"Through season rollover, retained {rollover['reusedSegments']} existing archive segment(s)"
+          f" and added {rollover['newProfiles']} retired profiles.")
