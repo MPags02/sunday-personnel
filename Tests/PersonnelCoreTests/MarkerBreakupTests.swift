@@ -170,6 +170,45 @@ final class MarkerBreakupTests: XCTestCase {
         XCTAssertEqual(seen, ["open and caught", "marker breakup"])
     }
 
+    func testShortContestedCatchCreditsTheMarkerAtTheReceiver() throws {
+        var sawDrop = false
+        var sawMarkerBreakup = false
+        for seed in [39_067, 64_513] as [UInt64] {
+            let league = Career(seed: seed)
+            for fixture in league.schedule {
+                var game = try FootballGame(home: league.clubs[fixture.home], away: league.clubs[fixture.away],
+                                            seed: seed &* 1_000 &+ UInt64(fixture.id), roof: StadiumRoof.of(club: fixture.home))
+                while let play = game.advance() {
+                    guard play.kind == .incompletion, let pass = play.pass, pass.catchable == true,
+                          let depth = pass.targetAirYards, (6..<FieldCatchPoint.markerChartDepth).contains(depth),
+                          let receiver = play.targetID, let marker = play.targetDefender,
+                          pass.target != .outlet, pass.bracket?.receiverID != receiver else { continue }
+                    let before = game.record.through(play.id).players
+                    let after = game.record.players
+                    let dropDelta = (after[receiver]?.film?.drops ?? 0) - (before[receiver]?.film?.drops ?? 0)
+                    if pass.drop == true {
+                        XCTAssertNil(pass.breakupByID)
+                        XCTAssertEqual(dropDelta, 1)
+                        sawDrop = true
+                    } else if pass.breakupContact == .receiver, pass.breakupByID == marker {
+                        XCTAssertEqual(pass.targetOpen, false)
+                        XCTAssertEqual(pass.catchPointDefenderID, marker)
+                        XCTAssertTrue(play.defensiveUnit.contains(marker))
+                        XCTAssertEqual(after[marker]?.passBreakups, (before[marker]?.passBreakups ?? 0) + 1)
+                        XCTAssertEqual(dropDelta, 0)
+                        XCTAssertTrue(play.film(name: String.init).credits.contains {
+                            $0.label == "Breakup" && $0.value == String(marker)
+                        })
+                        sawMarkerBreakup = true
+                    }
+                    if sawDrop && sawMarkerBreakup { return }
+                }
+            }
+        }
+        XCTAssertTrue(sawDrop, "The calendars must include a genuine short drop.")
+        XCTAssertTrue(sawMarkerBreakup, "The short contested catch must record a receiver-contact breakup.")
+    }
+
     func testDislodgedCatchesCreditTheArrivingDefenderAndKeepGenuineDropsSeparate() throws {
         let clubs = Career(seed: 39_067).clubs
         typealias Drive = (home: Int, away: Int, seed: UInt64)
