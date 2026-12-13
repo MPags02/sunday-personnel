@@ -55,30 +55,55 @@ public extension Career {
 
     /// League awards and first-team All-Pro spots won while playing for the club, newest first.
     func clubAwardWinners(_ club: Int) -> [ClubAwardWinner] {
+        clubAwardWinners(club, checkingCancellation: {})
+    }
+
+    func clubAwardWinners(_ club: Int, checkingCancellation: () throws -> Void) rethrows -> [ClubAwardWinner] {
+        try checkingCancellation()
         var winners: [ClubAwardWinner] = []
-        func playedFor(_ player: Int, _ season: Int) -> Bool {
-            guard let row = priorSeasons(player).last(where: { $0.year == season }) else { return false }
-            return row.splits.map { $0.keys.contains(club) } ?? (row.club == club)
+        var yearsByPlayer: [Int: Set<Int>] = [:]
+        func memberYears(_ player: Int) -> Set<Int> {
+            if let years = yearsByPlayer[player] { return years }
+            var seen: Set<Int> = []
+            var years: Set<Int> = []
+            for row in priorSeasons(player).reversed() where seen.insert(row.year).inserted {
+                if row.splits?.keys.contains(club) ?? (row.club == club) { years.insert(row.year) }
+            }
+            yearsByPlayer[player] = years
+            return years
         }
+
         for award in honors ?? [] {
-            for win in award.recipients where win.player >= 0 && playedFor(win.player, award.year) {
-                winners.append(ClubAwardWinner(year: award.year, award: win.award, player: win.player, name: win.name))
+            for win in award.recipients where win.player >= 0 {
+                try checkingCancellation()
+                if memberYears(win.player).contains(award.year) {
+                    winners.append(ClubAwardWinner(year: award.year, award: win.award, player: win.player, name: win.name))
+                }
             }
         }
-        for season in honorSeasons {
-            guard let roll = honorRoll(year: season) else { continue }
+        for season in try honorSeasons(checkingCancellation: checkingCancellation) {
+            guard let roll = try honorRoll(year: season, checkingCancellation: checkingCancellation) else { continue }
             for pick in roll.firstTeam where pick.club == club {
                 winners.append(ClubAwardWinner(year: season, award: "First-team All-Pro · \(pick.slot.rawValue)",
                                                player: pick.player, name: pick.name))
             }
         }
+        try checkingCancellation()
         return winners.sorted { $0.year == $1.year ? $0.award < $1.award : $0.year > $1.year }
     }
 
     /// Hall of Famers with at least one recorded season at the club.
     func clubHallOfFamers(_ club: Int) -> [HallOfFameCandidate] {
-        hallOfFamers.filter { member in
-            priorSeasons(member.player).contains { row in row.splits.map { $0.keys.contains(club) } ?? (row.club == club) }
+        clubHallOfFamers(club, checkingCancellation: {})
+    }
+
+    func clubHallOfFamers(_ club: Int, checkingCancellation: () throws -> Void) rethrows -> [HallOfFameCandidate] {
+        try checkingCancellation()
+        return try hallOfFamers.filter { member in
+            try checkingCancellation()
+            return priorSeasons(member.player).contains { row in
+                row.splits?.keys.contains(club) ?? (row.club == club)
+            }
         }
     }
 
