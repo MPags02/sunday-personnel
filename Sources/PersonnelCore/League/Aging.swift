@@ -59,6 +59,14 @@ enum Aging {
         return profile.slope * (longevity.map(slopeFactor) ?? 1) * Double(age - onset + 1)
     }
 
+    /// What a club expects an aging player to have lost, on average, over the next two seasons: the position's
+    /// norm, since nobody outside knows how a given player will age. A club weighs this when a reserve's roster
+    /// place is as much about next year as this one.
+    static func reserveOutlook(age: Int, position: Position) -> Double {
+        let next = expectedLoss(age: age + 1, position: position)
+        return (next + next + expectedLoss(age: age + 2, position: position)) / 2
+    }
+
     /// Per-skill ceiling losses for this offseason. `luck` is a uniform draw: most years are ordinary,
     /// some veterans barely slip and others fall off sharply, so a rare great player still plays well into his thirties.
     static func skillLosses(age: Int, position: Position, luck: Double, longevity: Double? = nil) -> Skills {
