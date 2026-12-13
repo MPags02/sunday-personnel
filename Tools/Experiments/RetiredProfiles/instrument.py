@@ -16,10 +16,14 @@ def patch(path, replacements):
 
 patch(league / "Career.swift", [
     ("    public var retirees: [RetiredPlayer]?",
-     "    @RetiredProfileStorage public var retirees: [RetiredPlayer]? = nil"),
+     """    @RetiredProfileStorage public var retirees: [RetiredPlayer]? = nil
+    var retiredProfiles: RetiredProfileStorage {
+        get { _retirees }
+        _modify { yield &_retirees }
+    }"""),
 ])
 patch(league / "PlayerHistoryArchive.swift", [
-    ("let candidates = (retirees ?? []).lazy.filter { archive.active?[$0.id] != nil }.map(\.id)",
+    (r"let candidates = (retirees ?? []).lazy.filter { archive.active?[$0.id] != nil }.map(\.id)",
      "let candidates = retiredProfiles.ids.lazy.filter { archive.active?[$0] != nil }"),
 ])
 patch(league / "Offseason.swift", [
@@ -72,7 +76,7 @@ patch(league / "CareerDisk.swift", [
         }
 
         func filingTransactions() throws -> SeasonVault {"""),
-    ("Set((career.retirees ?? []).lazy.map(\.id).filter { injuries[$0] != nil })",
+    (r"Set((career.retirees ?? []).lazy.map(\.id).filter { injuries[$0] != nil })",
      "Set(career.retiredProfiles.ids.lazy.filter { injuries[$0] != nil })"),
     ("            if !retirees.isEmpty { career.retirees = retirees + (career.retirees ?? []) }",
      """            if !retirees.isEmpty { career.retiredProfiles.live = retirees + (career.retiredProfiles.live ?? []) }
@@ -114,7 +118,7 @@ patch(league / "HallOfFame.swift", [
 patch(league / "HonorRoll.swift", [
     ("for retired in retirees ?? [] { people[retired.id] = (retired.athlete.name, retired.athlete.position) }",
      "for retired in retiredProfiles.identities { people[retired.player] = (retired.name, retired.position) }"),
-    ("Set(currentPersonnel().keys).union((retirees ?? []).map(\.id))",
+    (r"Set(currentPersonnel().keys).union((retirees ?? []).map(\.id))",
      "Set(currentPersonnel().keys).union(retiredProfiles.ids)"),
 ])
 

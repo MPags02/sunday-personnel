@@ -86,11 +86,6 @@ extension KeyedEncodingContainer {
 }
 
 extension Career {
-    var retiredProfiles: RetiredProfileStorage {
-        get { _retirees }
-        _modify { yield &_retirees }
-    }
-
     mutating func recordRetirement(_ retiree: RetiredPlayer) {
         retiredProfiles.append(retiree)
     }
