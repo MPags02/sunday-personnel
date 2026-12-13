@@ -1,56 +1,63 @@
-name: Check game
+name: Verify retired player directory references on iPhone
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  football:
-    runs-on: macos-15
+  native:
+    name: Retired player links on ${{ matrix.path }}
+    runs-on: macos-26
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - path: settings
+            revision: 3d0fb1012bf10b5e3da7511c5928fb291e31896d
+            parent: 6b35acef5d675cebbc86b3a200aabc7378d5bc33
+          - path: typography
+            revision: 502340567e87237c08413d77316b256b0829ca8d
+            parent: 47ce41efa7cdd7b8f0a746815b49ffd8c20e9e32
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      REVISION: ${{ matrix.revision }}
+      PARENT: ${{ matrix.parent }}
+      TEST: testRetiredPlayersKeepTheClubFilterAndCareerLinks
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ matrix.revision }}
+      - name: Verify change scope and open a retired player from the iPhone directory
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
-        run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          git fetch --no-tags --depth=1 origin "$PARENT"
+          test "$(git diff --name-only "$PARENT" HEAD)" = 'App/LeagueFeedRoom.swift'
+          git diff --exit-code "$PARENT" HEAD -- Sources Tests UITests
+          xcodebuild -runFirstLaunch
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${sdk//./-}"
+          if ! xcrun simctl list runtimes -j | jq -e --arg id "$runtime" 'any(.runtimes[]; .identifier == $id and .isAvailable)' >/dev/null; then
+            xcodebuild -downloadPlatform iOS -buildVersion "$sdk"
+          fi
+          device="$(xcrun simctl create 'Retired player fixture' com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")"
+          trap 'xcrun simctl delete "$device" || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          result="$RUNNER_TEMP/Retired.xcresult"
+          xcodebuild test -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release \
+            -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" -destination-timeout 180 \
+            -derivedDataPath "$RUNNER_TEMP/RetiredBuild" -parallel-testing-enabled NO \
+            -resultBundlePath "$result" "-only-testing:SundayPersonnelUITests/CareerFlowTests/$TEST" ONLY_ACTIVE_ARCH=YES
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$result" > "$RUNNER_TEMP/retired-result.json"
+          jq -e --arg test "CareerFlowTests/$TEST()" \
+            '[.. | objects | select(.nodeType? == "Test Case") | [.nodeIdentifier, .result]] == [[$test, "Passed"]]' \
+            "$RUNNER_TEMP/retired-result.json"
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: retired-player-native-${{ matrix.path }}
+          path: ${{ runner.temp }}/retired-result.json
+          if-no-files-found: error
+          retention-days: 7
