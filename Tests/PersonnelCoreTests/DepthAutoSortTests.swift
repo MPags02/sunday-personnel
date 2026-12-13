@@ -96,6 +96,28 @@ final class DepthAutoSortTests: XCTestCase {
         XCTAssertTrue(full.dropFirst(rank + 1).allSatisfy { $0.weeksOut > 0 || $0.grade <= best.grade })
     }
 
+    /// The order follows the overall the depth chart prints for the GM, which for his own roster is the true grade.
+    func testOrderFollowsTheOverallTheDepthChartShows() throws {
+        var (career, club) = try managedCareer(seed: 58606)
+        let position = try scrambled(&career, club: club)
+        // A newcomer the club has never had: he is on the roster now, so he is still judged and shown exactly.
+        var newcomer = try XCTUnwrap(career.clubs[club].depth(at: position).first)
+        newcomer.id = 986_001
+        newcomer.name = "Depth Sort Newcomer"
+        let top = career.clubs[club].depth(at: position).map(\.grade).max() ?? 70
+        let rating = Double(min(97, top + 2))
+        newcomer.skills = Skills(power: rating, speed: rating, technique: rating, awareness: rating, hands: rating, stamina: rating)
+        career.clubs[club].players.append(newcomer)
+        career.autoSortDepthChart(for: club)
+        for group in Position.allCases {
+            let depth = career.clubs[club].depth(at: group).filter { $0.weeksOut == 0 }
+            let shown = try depth.map { try XCTUnwrap(Int(career.displayedProGrade($0, observer: club).grade), "\($0.name) shows a range") }
+            XCTAssertEqual(shown, depth.map(\.grade), "\(group)")
+            XCTAssertEqual(shown, shown.sorted(by: >), "\(group)")
+        }
+        XCTAssertEqual(career.clubs[club].depth(at: position).first?.id, newcomer.id)
+    }
+
     func testSortedChartSurvivesASave() throws {
         var (career, club) = try managedCareer(seed: 58605)
         _ = try scrambled(&career, club: club)
