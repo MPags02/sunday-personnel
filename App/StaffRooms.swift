@@ -661,22 +661,12 @@ private struct CoachFile: View {
                let coach = career.staffMember(role, club: club) {
                 let calls = career.callsPlays(coach, as: role, at: club)
                 Section {
-                    HStack(spacing: 14) {
-                        CoachHeadshot(coach: coach, career: career, affiliation: career.clubs[club].name, height: 72)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: role.rawValue.uppercased()).font(.caption.weight(.semibold))
-                                .foregroundStyle(Color("PitchAccent"))
-                            Text(verbatim: coach.name).font(.system(.title2, design: .serif).bold())
-                            if let scheme = coach.scheme(as: role) {
-                                Text(verbatim: scheme).font(.subheadline).foregroundStyle(Color.secondary)
-                            }
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    HStack(spacing: 8) {
-                        FigureTile(figure: money(coach.salary), label: "Per year")
-                        FigureTile(figure: coach.winLoss, label: "On staff")
-                        FigureTile(figure: coach.playoffLine, label: "Playoffs")
+                    SheetHero(kicker: role.rawValue, name: coach.name,
+                              detail: [coach.scheme(as: role), calls ? "Calls the plays" : nil].compactMap { $0 }.joined(separator: " · "),
+                              figures: [("Per year", money(coach.salary)), ("On staff", coach.winLoss), ("Playoffs", coach.playoffLine)]) {
+                        CoachHeadshot(coach: coach, career: career, affiliation: career.clubs[club].name, height: 64)
+                    } trailing: {
+                        EmptyView()
                     }
                 }
                 Section {
@@ -718,11 +708,11 @@ private struct CoachFile: View {
         Section("How he works") {
             switch role {
             case .head:
-                LabeledContent("Play calls", value: coach.callsOffense ? "His own" : "Coordinator's")
+                SheetFact(label: "Play calls", value: coach.callsOffense ? "His own" : "Coordinator's")
                 TendencyRow(name: "Goes on 4th", value: coach.fourthDownWillingness)
                 if calls { TendencyRow(name: "Pass rate", value: coach.attack.passRate) }
             case .offense:
-                LabeledContent("Play calls", value: calls ? "His own" : "Head coach's")
+                SheetFact(label: "Play calls", value: calls ? "His own" : "Head coach's")
                 TendencyRow(name: "Pass rate", value: coach.attack.passRate)
                 if calls {
                     FamiliarityRow(familiarity: plan.offensiveFamiliarity ?? 1,
@@ -736,17 +726,17 @@ private struct CoachFile: View {
                                weeks: installWeeks(from: plan.defensiveFamiliarity ?? 1, step: coach.defensiveInstallStep))
                 DefensiveCallHistory(records: career.recordedDefense(for: coach))
             case .special:
-                LabeledContent("Punts", value: coach.directionalPunts ? "Directional" : "Distance")
-                LabeledContent("Coverage", value: coach.directionalPunts ? "Boundary" : "Open field")
+                SheetFact(label: "Punts", value: coach.directionalPunts ? "Directional" : "Distance")
+                SheetFact(label: "Coverage", value: coach.directionalPunts ? "Boundary" : "Open field")
             case .development:
-                LabeledContent("Background", value: coach.specialty.rawValue)
+                SheetFact(label: "Background", value: coach.specialty.rawValue)
             case .scouting:
-                LabeledContent("Region", value: coach.scoutingRegion)
-                LabeledContent("Specialty", value: coach.specialty.rawValue)
+                SheetFact(label: "Region", value: coach.scoutingRegion)
+                SheetFact(label: "Specialty", value: coach.specialty.rawValue)
             case .medical:
-                LabeledContent("Focus", value: "Availability")
+                SheetFact(label: "Focus", value: "Availability")
             }
-            if let mentor = coach.mentor { LabeledContent("Came up under", value: mentor) }
+            if let mentor = coach.mentor { SheetFact(label: "Came up under", value: mentor) }
         }
     }
 
@@ -754,6 +744,13 @@ private struct CoachFile: View {
         let jobs = Array((office.appointments ?? []).filter { $0.person == coach.id }.reversed().enumerated())
         if !jobs.isEmpty {
             Section("Jobs") {
+                HStack(spacing: 8) {
+                    Text(verbatim: "Year").frame(width: 44, alignment: .leading)
+                    Text(verbatim: "Job").frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: "Club")
+                }
+                .font(.caption.weight(.semibold)).foregroundStyle(Color.secondary)
+                .accessibilityHidden(true)
                 ForEach(jobs, id: \.offset) { _, job in
                     HStack(spacing: 8) {
                         Text(verbatim: String(job.year)).font(.footnote).monospacedDigit().foregroundStyle(Color.secondary)
@@ -806,7 +803,7 @@ private struct StaffSearch: View {
                             StaffHireReview(person: acting, route: .confirmActing(acting.id, as: role))
                         }
                     }
-                    LabeledContent("Budget room", value: money(room)).monospacedDigit()
+                    SheetFact(label: "Budget room", value: money(room))
                 }
                 Section {
                     Picker("Sort candidates", selection: $sort) {
@@ -944,10 +941,16 @@ private struct StaffHireReview: View {
                 let incumbent = game.staffMember(route.role, club: club).flatMap { $0.id == person.id ? nil : $0 }
                 let calls = route.role == .head || route.role == .offense ? preview.caller.id == preview.hire.id : false
                 Section {
-                    HStack(alignment: .top) {
-                        if let incumbent { face(incumbent, tag: "Out", game: game, club: club) }
+                    HStack(alignment: .center) {
+                        if let incumbent {
+                            face(incumbent, tag: "Out", game: game, club: club)
+                            Image(systemName: "arrow.right").font(.headline).foregroundStyle(Palette.lime)
+                                .accessibilityHidden(true)
+                        }
                         face(preview.hire, tag: "In", game: game, club: club)
                     }
+                    .padding(.vertical, 6)
+                    .listRowBackground(Palette.clubGreen)
                     ForEach(CoachRating.allCases) { rating in
                         RatingChangeRow(rating: rating, old: incumbent.map { rating.value($0) }, new: rating.value(preview.hire),
                                         effect: rating.effect(as: route.role, callsPlays: calls))
@@ -955,33 +958,38 @@ private struct StaffHireReview: View {
                 }
                 if route.role == .head || route.role == .offense {
                     Section("Offense") {
-                        LabeledContent("Scheme", value: preview.caller.attack.rawValue)
-                        LabeledContent("Change", value: sentence(preview.install.offense.label))
-                        LabeledContent("Play caller", value: "\(preview.caller.role.abbreviation) \(preview.caller.name)")
+                        SheetFact(label: "Scheme", value: preview.caller.attack.rawValue)
+                        SheetFact(label: "Change", value: sentence(preview.install.offense.label),
+                                  tone: (preview.install.offense.familiarity ?? 1) >= 1 ? .good : .bad)
+                        SheetFact(label: "Play caller", value: "\(preview.caller.role.abbreviation) \(preview.caller.name)")
                         FamiliarityRow(familiarity: preview.install.offense.familiarity ?? 1,
                                        weeks: installWeeks(from: preview.install.offense.familiarity ?? 1, step: offensiveInstallStep))
                     }
                 }
                 if route.role == .head || route.role == .defense {
                     Section("Defense") {
-                        LabeledContent("Scheme", value: preview.defensiveCoordinator.defense.rawValue)
-                        LabeledContent("Change", value: sentence(preview.install.defense.label))
-                        LabeledContent("Play caller", value: "DC \(preview.defensiveCoordinator.name)")
+                        SheetFact(label: "Scheme", value: preview.defensiveCoordinator.defense.rawValue)
+                        SheetFact(label: "Change", value: sentence(preview.install.defense.label),
+                                  tone: (preview.install.defense.familiarity ?? 1) >= 1 ? .good : .bad)
+                        SheetFact(label: "Play caller", value: "DC \(preview.defensiveCoordinator.name)")
                         FamiliarityRow(familiarity: preview.install.defense.familiarity ?? 1,
                                        weeks: installWeeks(from: preview.install.defense.familiarity ?? 1,
                                                            step: preview.defensiveCoordinator.defensiveInstallStep))
                     }
                 }
                 Section("Money") {
-                    LabeledContent("Salary", value: money(preview.hire.salary) + " a year")
-                    LabeledContent("Payroll change", value: signedMoney(preview.change))
-                    LabeledContent("Payroll after", value: "\(money(preview.payroll)) of \(money(preview.budget))")
-                    LabeledContent("Budget room after", value: money(preview.budget - preview.payroll))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(preview.budget < preview.payroll ? Palette.alert : Color.primary)
+                    SheetFact(label: "Salary", value: money(preview.hire.salary) + " a year")
+                    SheetFact(label: "Payroll change", value: signedMoney(preview.change))
+                    VStack(alignment: .leading, spacing: 6) {
+                        SheetFact(label: "Payroll after", value: "\(money(preview.payroll)) of \(money(preview.budget))")
+                        SheetBar(value: Double(preview.payroll) / Double(max(1, preview.budget)),
+                                 tint: preview.budget < preview.payroll ? Palette.alert : Color("PitchAccent"))
+                    }
+                    SheetFact(label: "Budget room after", value: money(preview.budget - preview.payroll), strong: true,
+                              alert: preview.budget < preview.payroll)
                         .accessibilityIdentifier("staff-hire-room-after")
                     if let replacement = preview.replacement, let home = preview.replacementClub {
-                        LabeledContent("\(home) \(replacement.role.abbreviation)", value: replacement.name)
+                        SheetFact(label: "\(home) \(replacement.role.abbreviation)", value: replacement.name)
                     }
                 }
                 .monospacedDigit()
@@ -989,11 +997,11 @@ private struct StaffHireReview: View {
                     if let job = game.actingCoordinatorJobs.first(where: { $0.interim == person.id }) {
                         Text(job.coverage(in: game))
                     } else {
-                        LabeledContent("Job", value: person.role.rawValue)
+                        SheetFact(label: "Job", value: person.role.rawValue)
                     }
-                    LabeledContent("Record", value: person.winLoss)
-                    LabeledContent("Playoffs", value: person.playoffLine)
-                    if let mentor = person.mentor { LabeledContent("Came up under", value: mentor) }
+                    SheetFact(label: "Record", value: person.winLoss)
+                    SheetFact(label: "Playoffs", value: person.playoffLine)
+                    if let mentor = person.mentor { SheetFact(label: "Came up under", value: mentor) }
                     DefensiveCallHistory(records: game.recordedDefense(for: person))
                 }
             } else {
@@ -1027,9 +1035,10 @@ private struct StaffHireReview: View {
     private func face(_ coach: StaffMember, tag: String, game: Career, club: Int) -> some View {
         VStack(spacing: 4) {
             CoachHeadshot(coach: coach, career: game, affiliation: game.clubs[club].name, height: 60)
-            Text(verbatim: tag.uppercased()).font(.caption.weight(.semibold))
-                .foregroundStyle(tag == "In" ? Color("PitchAccent") : Color.secondary)
-            Text(verbatim: coach.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+            Text(verbatim: tag.uppercased()).font(.caption2.weight(.bold))
+                .foregroundStyle(tag == "In" ? Palette.lime : Palette.mist)
+            Text(verbatim: coach.name).font(.system(.subheadline, design: .serif).weight(.semibold))
+                .foregroundStyle(Color.white).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
