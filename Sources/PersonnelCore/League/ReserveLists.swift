@@ -428,16 +428,14 @@ public extension Career {
         return min(available, max(0, (room - openRosterCost - promotionBuffer) / practiceSigningCharge))
     }
 
-    private func practiceCandidate(at position: Position, for club: GameClub, excluding: Set<Int>) -> Athlete? {
-        let current = market?.freeAgents.filter {
-            $0.position == position && !excluding.contains($0.id) && acceptsPracticePay($0, club: club.id)
-        } ?? []
-        let scored: [(player: Athlete, score: Double)] = current.map { player in
-            let film = preseasonStatistics?[player.id]
-            let read = staffSkills(of: player, for: club.id)
-            let assessment = staffGrade(of: player, for: club.id)
-            let score = CampDepth.score(player, club: club, film: film, read: read, assessment: assessment)
-            return (player, score)
+    private func practiceCandidate(in players: [Athlete], for club: GameClub, excluding: Set<Int>) -> Athlete? {
+        let scored = players.lazy.filter {
+            !excluding.contains($0.id) && acceptsPracticePay($0, club: club.id)
+        }.map { player in
+            let read = personnelRead(of: player, by: club.id)
+            let score = CampDepth.score(player, club: club, film: preseasonStatistics?[player.id],
+                                        read: read.skills, assessment: read.grade)
+            return (player: player, score: score)
         }
         return scored.max { left, right in
             if left.score != right.score { return left.score < right.score }
@@ -450,17 +448,21 @@ public extension Career {
     internal mutating func fillRivalPracticeSquads() throws -> [PracticeInvitation] {
         guard let ledger = market else { return [] }
         var invitations: [PracticeInvitation] = [], invited: Set<Int> = []
+        let available = Dictionary(grouping: ledger.freeAgents, by: \.position)
         for club in clubs where club.id != userClub {
             var places = practicePlaces(for: club, ledger: ledger)
             guard places > 0 else { continue }
+            // The club fills its thinnest rooms first, judged by its staff's read.
+            let lastInDepth = club.players.reduce(into: [Position: Athlete]()) { depth, player in
+                depth[player.position] = player
+            }
+            let grades = lastInDepth.mapValues { staffGrade(of: $0, for: club.id) }
             let positions = Position.allCases.sorted { a, b in
-                // The club fills its thinnest rooms first, judged by its staff's read.
-                let qualityA = club.depth(at: a).last.map { staffGrade(of: $0, for: club.id) } ?? 0
-                let qualityB = club.depth(at: b).last.map { staffGrade(of: $0, for: club.id) } ?? 0
-                return qualityA == qualityB ? a.rawValue < b.rawValue : qualityA < qualityB
+                (grades[a, default: 0], a.rawValue) < (grades[b, default: 0], b.rawValue)
             }
             for position in positions where places > 0 {
-                guard let player = practiceCandidate(at: position, for: club, excluding: invited) else { continue }
+                guard let candidates = available[position],
+                      let player = practiceCandidate(in: candidates, for: club, excluding: invited) else { continue }
                 invited.insert(player.id)
                 invitations.append(PracticeInvitation(club: club.id, player: player))
                 places -= 1
@@ -489,7 +491,8 @@ public extension Career {
             let intended = ledger.freeAgents.first {
                 $0.id == invitation.player.id && !waiting.contains($0.id) && acceptsPracticePay($0, club: club.id)
             }
-            let player = intended ?? practiceCandidate(at: invitation.player.position, for: club, excluding: waiting)
+            let player = intended ?? practiceCandidate(in: ledger.freeAgents.filter { $0.position == invitation.player.position },
+                                                       for: club, excluding: waiting)
             if let player { try signPracticePlayer(player.id, for: club.id, waiting: waiting) }
         }
     }
