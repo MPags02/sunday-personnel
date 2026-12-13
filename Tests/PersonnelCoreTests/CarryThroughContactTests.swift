@@ -2,6 +2,32 @@ import XCTest
 @testable import PersonnelCore
 
 final class CarryThroughContactTests: XCTestCase {
+    func testFittedTacklePowerScalesTravelFromTheRelativeMatchup() {
+        let defender = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
+        let neutral = LinebackerRunFit(runnerAwareness: 70, runnerPower: 70, defender: defender)
+        let strongerBack = LinebackerRunFit(runnerAwareness: 70, runnerPower: 95, defender: defender)
+        let weakerBack = LinebackerRunFit(runnerAwareness: 70, runnerPower: 45, defender: defender)
+        var strongerDefender = defender
+        strongerDefender.power = 95
+        strongerDefender.technique = 95
+        let strongerWrap = LinebackerRunFit(runnerAwareness: 70, runnerPower: 70, defender: strongerDefender)
+        let largeEdge = LinebackerRunFit(runnerAwareness: 70, runnerPower: 30, defender: strongerDefender)
+
+        XCTAssertEqual(strongerBack.carryAfterContact(space: 0.5, stride: 0.5, angle: 0, tired: 0), 0)
+        for angle in [0.25, 0.75] {
+            let distance = neutral.carryAfterContact(space: 0.5, stride: 0.5, angle: angle, tired: 0)
+            XCTAssertEqual(distance, -1.8 * log(1 - angle), accuracy: 1e-12)
+            let extra = strongerBack.carryAfterContact(space: 0.5, stride: 0.5, angle: angle, tired: 0) - distance
+            let lost = distance - weakerBack.carryAfterContact(space: 0.5, stride: 0.5, angle: angle, tired: 0)
+            XCTAssertGreaterThan(extra, 0)
+            XCTAssertEqual(extra, lost, accuracy: 1e-12)
+            XCTAssertEqual(strongerWrap.carryAfterContact(space: 0.5, stride: 0.5, angle: angle, tired: 0),
+                           distance - lost, accuracy: 1e-12)
+            XCTAssertEqual(largeEdge.carryAfterContact(space: 0.5, stride: 0.5, angle: angle, tired: 0),
+                           distance * 0.75, accuracy: 1e-12)
+        }
+    }
+
     func testSameLineAndContactSeparatePowerFromBlockingAndPreserveSquareFits() throws {
         let defense = Skills(power: 70, speed: 70, technique: 70, awareness: 70, hands: 60, stamina: 75)
         let strong = LinebackerRunFit(runnerAwareness: 75, runnerPower: 95, defender: defense)

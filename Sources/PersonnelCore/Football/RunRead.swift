@@ -30,7 +30,10 @@ struct LinebackerRunFit {
     func carryAfterContact(space: Double, stride: Double, angle: Double, tired: Double) -> Double {
         let momentum = (stride - 0.5) * 0.65 + (space - 0.5) * 0.55
         let typical = max(0.3, 1.8 + momentum)
-        return max(0, typical * -log(max(1e-6, 1 - angle)) + powerAdvantage * 0.024 - tired)
+        let travel = typical * -log(max(1e-6, 1 - angle))
+        // The matchup changes how long the runner drives through the wrap. A clean stop still has no travel.
+        let travelScale = 1 + min(0.25, max(-0.25, powerAdvantage / 140))
+        return max(0, travel * travelScale - tired)
     }
 
     func escapeChance(space: Double, zone: Bool, tired: Double) -> Double {
