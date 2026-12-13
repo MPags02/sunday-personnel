@@ -42,6 +42,10 @@ public struct FootballGame {
     /// Each side's designed carries so far in this game, which its coordinator weighs when he calls the next play (#474).
     private var runGame = [RunForm(), RunForm()]
     private var recentDropbacks: [[PlayEvent]] = [[], []]
+    /// Players each side sits down for the rest of the game once `restAfterQuarter` ends, home first (#561).
+    /// A preseason game fills these with its starters. Every other game leaves them empty.
+    var plannedRest: [Set<Int>] = [[], []]
+    var restAfterQuarter = 2
     public private(set) var record: GameRecord
     /// Capture the staff's calls for a scouting exercise without consuming another random draw.
     var observePass: ((Int, Int, PassMatchup, UInt64) -> Void)?
@@ -2185,12 +2189,24 @@ public struct FootballGame {
         }
         quarter += 1
         seconds = quarter >= 5 ? (playoff ? 900 : 600) : 900
+        if quarter == restAfterQuarter + 1 { sitPlannedRest() }
         if quarter == 3 || quarter == 5 {
             side = quarter == 3 ? 1 - openingReceiver : random.integer(0...1)
             pendingKickoff = .kickoff
             resetSeries(at: 25)
             timeouts = quarter == 3 ? [3, 3] : [2, 2]
             wear = [:]
+        }
+    }
+
+    /// The starters a staff planned to play for part of the game come out, and the next men on the depth chart finish it.
+    private mutating func sitPlannedRest() {
+        for team in 0..<2 where !plannedRest[team].isEmpty {
+            for player in rosters[team].healthy where plannedRest[team].contains(player.id) {
+                _ = rosters[team].withdraw(player)
+            }
+            quarterbacks[team] = QuarterbackRotation(starterID: rosters[team].byPosition[.qb]?.first?.id)
+            restingBack[team] = nil
         }
     }
 

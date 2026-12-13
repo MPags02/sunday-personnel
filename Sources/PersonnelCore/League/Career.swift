@@ -133,6 +133,9 @@ public struct Career: Codable, Equatable, Identifiable {
     public var calendarNotice: String?
     public var calendarEvents: [CalendarEvent]?
     public var campGamesPlayed: Int?
+    /// The GM keeps his starters out of every preseason game (#561). Older saves have no choice saved, and his
+    /// starters then play the first half of the second game, as every rival's do.
+    public var restPreseasonStarters: Bool?
     public var preseasonStatistics: [Int: PlayerLine]?
     var lastExhibitionWork: [Int: ExhibitionFile]?
     public var campProtected: Set<Int>?
