@@ -248,6 +248,8 @@ public struct DraftOffice: Codable, Equatable {
     var finalFirstRoundSlots: [Int]?
     var ranksByDraftCapital: Bool?
     var recruitedForExhibition: Int?
+    /// Rival clubs have filled their camps from this class's undrafted rookies. Older drafts have no mark.
+    var filledCamps: Bool?
     /// The compensatory picks added after the season (#275). Older drafts have none.
     public var compensatoryAwards: [CompensatoryAward]?
     /// The GM is watching this draft pick by pick (#490). Drafts saved before this stay skipped to his turns.
@@ -472,6 +474,13 @@ public extension Career {
         guard market?.phase == .camp, let board = draft else { return [] }
         let people = currentPersonnel()
         let free = Set((market?.freeAgents ?? []).map(\.id))
+        // The GM's list runs in the order his own staff reads these rookies.
+        var reads: [Int: Int] = [:]
+        if let club = userClub {
+            for p in board.board where p.teamID == nil {
+                reads[p.id] = staffGrade(of: people[p.id]?.player ?? p.athlete, for: club)
+            }
+        }
         return board.board.filter { $0.teamID == nil }.map { p in
             let file = playerAffiliation(p.id)
             let name = file.club.map { clubs[$0].name }
@@ -481,7 +490,10 @@ public extension Career {
                                    status: status.isEmpty ? "Outside the active league" : status)
         }.sorted {
             if $0.prospect.pinned != $1.prospect.pinned { return $0.prospect.pinned }
-            if $0.prospect.visits.count != $1.prospect.visits.count { return $0.prospect.visits.count > $1.prospect.visits.count }
+            // Rookies the GM can still sign lead the list once camps fill up.
+            if $0.available != $1.available { return $0.available }
+            let first = reads[$0.id] ?? 0, second = reads[$1.id] ?? 0
+            if first != second { return first > second }
             return ($0.prospect.publicRank ?? $0.id) < ($1.prospect.publicRank ?? $1.id)
         }
     }
@@ -712,6 +724,12 @@ public extension Career {
         try advanceDraft(calls: DraftClockMarket(game: self), limit: 1)
     }
 
+    mutating func advanceDraftOnePick(reusing veterans: inout [Int: [Position: Int]]) throws {
+        var calls = DraftClockMarket(game: self, veteransByClub: veterans)
+        try advanceDraft(calls: &calls, limit: 1)
+        veterans = calls.veteransByClub
+    }
+
     /// After the GM acts, a draft he is watching waits on the next club's clock. Otherwise the rivals pick through.
     internal mutating func continueDraft() throws {
         try advanceDraft(calls: DraftClockMarket(game: self), limit: draft?.live == true ? 0 : nil)
@@ -724,8 +742,12 @@ public extension Career {
     }
 
     internal mutating func advanceDraft(calls: DraftClockMarket, limit: Int? = nil) throws {
-        guard market?.phase == .draft else { throw DealError.wrongPhase }
         var calls = calls
+        try advanceDraft(calls: &calls, limit: limit)
+    }
+
+    private mutating func advanceDraft(calls: inout DraftClockMarket, limit: Int?) throws {
+        guard market?.phase == .draft else { throw DealError.wrongPhase }
         var made = 0
         while let board = draft, board.cursor < board.order.count {
             let owner = board.order[board.cursor].owner
@@ -751,13 +773,16 @@ public extension Career {
             let club = clubs[owner]
             let evaluator = staffMember(.scouting, club: owner)
             let depth = Dictionary(grouping: club.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: owner) }.players, by: \.position)
-            let veteran = calls.veteranAlternatives(for: club, game: self)
             let (reports, laterGrades) = rivalDraftReads(for: club, on: board)
             let schemeRoles = Dictionary(uniqueKeysWithValues: Position.allCases.map { ($0, PlayerRole.preferred(at: $0, in: club.plan)) })
             let fundedQuarterbacks = draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: board.selected, scout: evaluator)
             let floor = draftJobFloors(for: club, depth: depth, quarterbacks: fundedQuarterbacks)
             let pairing = tightEndPairing(for: club, room: depth[.te] ?? [])
+            // A draft room counts the seats in each position room and the rookies it has already taken there (#568).
+            let rooms = draftRooms(depth, for: owner)
+            let taken = board.classCount(for: owner)
             let pool = board.board.filter { $0.teamID == nil }
+            let veteran = calls.veteranAlternatives(for: club, game: self, incumbents: floor)
             var best: (id: Int, score: Double)?
             for p in pool {
                 let pos = p.athlete.position
@@ -777,7 +802,10 @@ public extension Career {
                 let upside = potentialRead(of: p.athlete, current: estimated, seasons: 0, observer: owner,
                                            quality: proScoutQuality(for: pos, club: owner))
                 let projected = estimated + Int((Double(upside.midpoint - estimated) * DraftCapital.upsideWeight).rounded())
-                let score = DraftCapital.talent(projected, at: pos) + roleValue - reserveCompetition
+                let seats = pos.startingJobs(in: club.plan)
+                let crowding = DraftCapital.crowding(grade: estimated, room: rooms[pos] ?? [], at: pos, seats: seats)
+                    + DraftCapital.classCrowding(taken: taken[pos] ?? 0, at: pos)
+                let score = DraftCapital.talent(projected, at: pos) + roleValue - reserveCompetition - crowding
                     + DraftCapital.scarcity(grade: estimated, alternative: later) + random.unit() * 4
                 if score > (best?.score ?? -.infinity) { best = (p.id, score) }
             }
@@ -792,6 +820,7 @@ public extension Career {
         draft = board
         market?.freeAgents.append(contentsOf: board.board.filter { $0.teamID == nil }.map(\.athlete))
         market?.phase = .camp
+        openCampClass()
         runTrainingCamp()
         runSellerDesk()
         runOffseasonTradeDesk(window: 3)

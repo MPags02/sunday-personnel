@@ -47,9 +47,13 @@ public struct ProScoutingReport {
     public var gradeLabel: String { known ? "Known OVR" : "Scout range" }
 
     public var privatePractice: String? {
+        Self.practiceNote(current: practiceWeeks, prior: priorPracticeWeeks)
+    }
+
+    fileprivate static func practiceNote(current: Int, prior: Int) -> String? {
         var periods: [String] = []
-        if practiceWeeks > 0 { periods.append("\(practiceWeeks) wk this season") }
-        if priorPracticeWeeks > 0 { periods.append("\(priorPracticeWeeks) wk last season") }
+        if current > 0 { periods.append("\(current) wk this season") }
+        if prior > 0 { periods.append("\(prior) wk last season") }
         return periods.isEmpty ? nil : "Your practices · " + periods.joined(separator: " · ")
     }
 
@@ -185,9 +189,26 @@ public extension Career {
                               exhibitionWork: exhibitionWorkIfOnlyGameFilm(for: player))
     }
 
+    /// The staff's own practice note, with the same position-snap cutoff as the full report.
+    func scoutingPracticeNote(for player: Athlete, observer: Int, limitedFilmOnly: Bool) -> String? {
+        if limitedFilmOnly && recentScoutingSnaps(for: player) >= 100 { return nil }
+        let weeks = scoutingPracticeWeeks(for: player.id, observer: observer)
+        return ProScoutingReport.practiceNote(current: weeks.current, prior: weeks.prior)
+    }
+
+    private func scoutingPracticeWeeks(for player: Int, observer: Int?) -> (current: Int, prior: Int) {
+        let current = observer.flatMap { market?.trainingThisSeason?.healthyWeeksByClub?[$0]?[player] } ?? 0
+        let prior = observer.flatMap { market?.lastTrainingSeason?.healthyWeeksByClub?[$0]?[player] } ?? 0
+        return (current, prior)
+    }
+
+    private func recentScoutingSnaps(for player: Athlete) -> Int {
+        (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
+        (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
+    }
+
     internal func proScoutingFilm(for player: Athlete) -> ProScoutingFilmEvidence {
-        let recent = (statistics[player.id]?.positionSnaps(at: player.position) ?? 0) +
-                     (market?.lastSeason[player.id]?.positionSnaps(at: player.position) ?? 0)
+        let recent = recentScoutingSnaps(for: player)
         let preseason = preseasonStatistics?[player.id]?.positionSnaps(at: player.position) ?? 0
         let previousYear = personnelYear - 1
         var older: PlayerSeason?
@@ -218,8 +239,7 @@ public extension Career {
     private func scoutingReport(for player: Athlete, observer: Int?, quality: Int, knowledge: RosterKnowledge?,
                                 exhibitionWork: String? = nil, film: ProScoutingFilmEvidence? = nil) -> ProScoutingReport {
         let film = film ?? proScoutingFilm(for: player)
-        let practice = observer.flatMap { market?.trainingThisSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
-        let priorPractice = observer.flatMap { market?.lastTrainingSeason?.healthyWeeksByClub?[$0]?[player.id] } ?? 0
+        let (practice, priorPractice) = scoutingPracticeWeeks(for: player.id, observer: observer)
         // Repeated work in the same coaching environment offers less evidence than playing full games.
         // Last year's practice predates the latest development review and receives half the weight.
         let privateWeight = min(96, practice * 8 + priorPractice * 4)
@@ -320,7 +340,11 @@ public extension Career {
     /// Existing callers may still pass their market state.
     /// The position, name and scouted range used to scan a list of possible signings.
     func marketLine(for player: Athlete, observer: Int) -> MarketLine {
-        MarketLine(position: player.position, name: player.name, range: proScoutingReport(for: player, observer: observer).range)
+        // An overall-only label needs the report's range but none of its film headlines.
+        let range = rosterKnowledge(of: player.id, club: observer) != nil
+            ? String(player.grade)
+            : unfamiliarPlayerReport(for: player, observer: observer).range
+        return MarketLine(position: player.position, name: player.name, range: range)
     }
 
     /// A name with the rating shown on this observer's player card. Statistics and play-by-play use the name alone.

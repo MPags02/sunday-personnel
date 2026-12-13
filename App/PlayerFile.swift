@@ -103,8 +103,7 @@ struct PlayerFileHero: View {
                     .background(Color.white.opacity(0.1))
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: name).font(.system(.title2, design: .serif).bold()).lineLimit(2).minimumScaleFactor(0.75)
-                        .multilineTextAlignment(.leading)
+                    Text(verbatim: name).font(.system(.title2, design: .serif).bold()).lineLimit(1).minimumScaleFactor(0.6)
                     Text(verbatim: detail).font(.caption).foregroundStyle(Color.white.opacity(0.78))
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
@@ -198,7 +197,7 @@ struct FileTiles: View {
                         Text(verbatim: tile.label.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         Text(verbatim: tile.value).font(.system(.title3, design: .serif).bold()).monospacedDigit()
-                            .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                            .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.5)
                         if !tile.note.isEmpty {
                             Text(verbatim: tile.note).font(.caption2).foregroundStyle(Color.secondary)
                                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -277,7 +276,7 @@ struct PlayerGameBars: View {
                     else { shape.fill(selected ? Color.accentColor : Color(uiColor: .tertiaryLabel)) }
                 }
                 .frame(height: height)
-                Text(verbatim: String(week)).scaledSystemFont(9, weight: selected ? .bold : .regular).monospacedDigit()
+                Text(verbatim: String(week)).font(.system(size: 9, weight: selected ? .bold : .regular)).monospacedDigit()
                     .foregroundStyle(selected ? Color.primary : Color.secondary)
             }
             .frame(maxWidth: .infinity).frame(height: 74)
@@ -329,7 +328,7 @@ struct OverallHistoryChart: View {
                     .frame(width: width, height: max(3, bandBottom - bandTop))
                     .position(x: width / 2, y: (bandTop + bandBottom) / 2)
             }
-            line.stroke(Color.primary, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            line.stroke(Color("PitchAccent"), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             ForEach(grades.indices, id: \.self) { index in
                 Circle().fill(index == grades.count - 1 ? Color.accentColor : Color.primary)
                     .frame(width: 9, height: 9)
@@ -356,29 +355,15 @@ struct DevelopmentDriverRow: View {
             Spacer(minLength: 8)
             Text(verbatim: driver.fact).font(.subheadline).foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.trailing)
-            Image(systemName: symbol).font(.footnote.weight(.bold)).foregroundStyle(tone).frame(width: 18)
-                .accessibilityHidden(true)
+            if driver.effect != .none {
+                SheetTag(text: driver.effect.rawValue,
+                         tone: driver.effect == .helps ? .good : driver.effect == .hurts ? .bad : .plain)
+                    .accessibilityHidden(true)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(driver.label), \(driver.fact), \(driver.effect.rawValue)"))
         .accessibilityIdentifier("player-driver-\(driver.label)")
-    }
-
-    private var symbol: String {
-        switch driver.effect {
-        case .helps: "arrow.up"
-        case .hurts: "arrow.down"
-        case .steady: "equal"
-        case .none: "minus"
-        }
-    }
-
-    private var tone: Color {
-        switch driver.effect {
-        case .helps: Color.accentColor
-        case .hurts: Palette.alert
-        case .steady, .none: Color.secondary
-        }
     }
 }
 
@@ -439,7 +424,7 @@ struct MoraleBars: View {
 
     private func row(_ label: String, _ value: Double) -> some View {
         HStack(spacing: 8) {
-            Text(verbatim: label).font(.subheadline).scaledColumn(100, .leading)
+            Text(verbatim: label).font(.subheadline).frame(width: 100, alignment: .leading)
                 .lineLimit(1).minimumScaleFactor(0.7)
             GeometryReader { space in
                 let width = space.size.width, share = CGFloat(min(1, max(-1, value)))

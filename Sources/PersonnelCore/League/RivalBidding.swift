@@ -230,6 +230,9 @@ extension Career {
         return max(0.15, (grade - 50) / 30)
     }
 
+    /// A depth signing (#575) is not made from a position with this few healthy free agents left.
+    static let streetDepthKept = 6
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
@@ -239,11 +242,14 @@ extension Career {
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
         let listing = LeagueMarket.neutralListing(priority)
         let releasedBy = spring ? [:] : m.activeReleasesSinceSpring(clubs: clubs)
+        // Depth bids leave the last few healthy free agents at a position for a club that loses a starter.
+        let streetDepth = Dictionary(grouping: listing.filter { $0.weeksOut == 0 }, by: \.position).mapValues(\.count)
         var plan = RivalMarketPlan()
         for club in clubs where club.id != user && club.players.count < limit {
             let id = club.id
             // A pending trade call already commits this club to a particular vacancy and salary.
             let call = m.phase == .season ? tradeInbox?.first { $0.buyer == id && $0.seller == user && $0.reason != nil } : nil
+            try RivalOfferForecast.checkCancellation()
             let wanted = call.map { proposal in clubs[proposal.seller].players.filter { proposal.wanted.players.contains($0.id) } } ?? []
             let sent = call?.offered.players ?? []
             guard club.players.count + max(0, wanted.count - sent.count) < limit else { continue }
@@ -262,13 +268,14 @@ extension Career {
             var incumbents: [Position: [Double]] = [:]
             var vacantStarters = 0
             var pairing: TightEndPairing?
-            if spring {
+            let springQuote = spring ? numericalClubValuations(for: id) : nil
+            if let springQuote {
                 let returning = m.reserves?.injured[id] ?? []
                 pairing = tightEndPairing(for: club, room: club.depth(at: .te) + returning.filter { $0.position == .te })
                 for pos in Position.allCases {
                     funding[pos] = (0..<4).map { signingRoom(m, club: club, signing: pos, offset: $0) }
                     let depth = club.depth(at: pos) + returning.filter { $0.position == pos }
-                    incumbents[pos] = depth.map { springClubValuation(of: $0, for: id).projectedGrade }.sorted(by: >)
+                    incumbents[pos] = depth.map { springQuote($0, nil).projectedGrade }.sorted(by: >)
                     let vacant = max(0, pos.startingJobs(in: club.plan) - depth.count)
                     vacantStarters += vacant
                     openings[pos] = max(1, vacant)
@@ -279,14 +286,25 @@ extension Career {
             var reserves: [Int: SpringReserveCandidate] = [:]
             // Each club reads the pool in a neutral listing. Its own reads, not the listing, decide its bids.
             for p in listing where p.weeksOut <= weeksUntilNeeded && !reserved.contains(p.position) {
-                guard spring || solicited.contains(p.id) || (healthy[p.position]?.count ?? 0) < p.position.startingJobs(in: club.plan) else { continue }
-                let value = springBidValuation(of: p, for: id, includesReport: !spring)
+                let healthyHere = healthy[p.position]?.count ?? 0
+                // An in-season club short of 53 also refills a position group that an injured reserve move left below
+                // its usual complement (#575). Those bids draw from their own stream, so the shared one is untouched.
+                var depthDraws: RandomSource?
+                if !(spring || solicited.contains(p.id) || healthyHere < p.position.startingJobs(in: club.plan)) {
+                    guard m.phase == .season, healthyHere < p.position.rosterSize,
+                          (streetDepth[p.position] ?? 0) > Self.streetDepthKept else { continue }
+                    depthDraws = RandomSource(seed: leagueSeed ^ 0x6d1f_58c2_9b3e_a471 ^ (UInt64(year) &* 0x9e37_79b9_7f4a_7c15)
+                        ^ (UInt64(week) &* 0xbf58_476d_1ce4_e5b9) ^ (UInt64(id + 1) &* 0x94d0_49bb_1331_11eb)
+                        ^ (UInt64(bitPattern: Int64(p.id)) &* 0x2545_f491_4f6c_dd1d))
+                }
+                let value = springQuote.map { springBidValuation(of: p, for: id, quote: $0) }
+                    ?? springBidValuation(of: p, for: id)
                 let supply = draftSupply[p.position]?.veteranBidFactor(at: p.position, earlyPicks: picks) ?? 1
-                let ask = max(750, Int(Double(value.estimate * random.integer(86...113)) * supply / 100))
+                let ask = max(750, Int(Double(value.estimate * (depthDraws?.integer(86...113) ?? random.integer(86...113))) * supply / 100))
                 let proposedYears = m.phase == .season ? 1 : random.integer(1...4)
                 var term = p.age >= 30 ? (proposedYears + 1) / 2 : proposedYears
-                var guarantee = random.integer(35...75)
-                let preference = random.unit()
+                var guarantee = depthDraws?.integer(35...75) ?? random.integer(35...75)
+                let preference = depthDraws?.unit() ?? random.unit()
                 var spending = budget
                 let seats = p.position.startingJobs(in: club.plan)
                 // A club that cut him since spring has already judged him not worth his roster place (#308). It brings him
@@ -357,7 +375,9 @@ extension Career {
                     (deal, priorityGain, negotiation) = RivalMarketSearch.startingOffer(deal, player: p, club: club, gradeOfIncumbent: incumbent,
                                                                          value: value, agent: quote(), funding: limits, market: m)
                 }
-                let fraction = min(1, Double(deal.originalAnnual) / Double(value.estimate))
+                // How much of his value the offer covers stands in for the chance he accepts it. Terms his agent
+                // already accepts for a starting job are not less likely to land for being a bargain.
+                let fraction = priorityGain > 0 ? 1 : min(1, Double(deal.originalAnnual) / Double(value.estimate))
                 let score: Double
                 if spring {
                     if value.expectedRole < 0.60, let depth = incumbents[p.position], depth.count >= seats {

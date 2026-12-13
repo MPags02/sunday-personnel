@@ -1,5 +1,13 @@
 import Foundation
 
+enum RivalOfferForecast {
+    @TaskLocal static var isCancellable = false
+
+    static func checkCancellation() throws {
+        if isCancellable { try Task.checkCancellation() }
+    }
+}
+
 public extension Career {
     /// How many other clubs bid for each free agent in the spring bidding round now open (#499). The GM sees the
     /// count beside his own offer, never the clubs or their terms.
@@ -12,13 +20,17 @@ public extension Career {
     ///
     /// Empty outside spring free agency. In season and at camp an offer is answered at once.
     func rivalOfferCounts() -> [Int: Int] {
-        guard let user = userClub, market?.phase == .freeAgency else { return [:] }
+        guard !Task.isCancelled, let user = userClub, market?.phase == .freeAgency else { return [:] }
         var preview = self
         preview.market?.offers.removeAll { $0.clubID == user }
         var counts: [Int: Int] = [:]
-        try? preview.resolveMarketRound(settlingWaivers: true) { bidders in
-            counts = bidders.mapValues { $0.subtracting([user]).count }.filter { $0.value > 0 }
+        // A cancelled read discards its copy. Only the read can interrupt a round at these checkpoints.
+        try? RivalOfferForecast.$isCancellable.withValue(true) {
+            try RivalOfferForecast.checkCancellation()
+            try preview.resolveMarketRound(settlingWaivers: true) { bidders in
+                counts = bidders.mapValues { $0.subtracting([user]).count }.filter { $0.value > 0 }
+            }
         }
-        return counts
+        return Task.isCancelled ? [:] : counts
     }
 }

@@ -22,19 +22,21 @@ public struct DefensiveFoul: Codable, Equatable {
 
     /// Typical awareness of a player on the field at each position, across seasoned careers (Dec 2026 engine).
     static func typicalAwareness(_ position: Position) -> Double {
+        // Where starters sit once a career settles (third and fourth seasons of six careers, #581). The foul
+        // models divide by the league average of their awareness term, so this table has to follow the ratings.
         switch position {
-        case .qb: return 84
-        case .rb: return 85
-        case .ot: return 82
+        case .qb: return 82
+        case .rb: return 83
+        case .ot: return 78
         case .og: return 79
-        case .c: return 83
-        case .wr: return 81
-        case .te: return 77
-        case .edge: return 81
-        case .dt: return 79
-        case .lb: return 82
-        case .cb: return 79
-        case .s: return 83
+        case .c: return 79
+        case .wr: return 76
+        case .te: return 79
+        case .edge: return 78
+        case .dt: return 77
+        case .lb: return 80
+        case .cb: return 77
+        case .s: return 79
         case .k, .p: return 75
         }
     }
@@ -80,6 +82,26 @@ public struct DefensiveFoul: Codable, Equatable {
                     * discipline(defender) * hold * (press ? 1.3 : 1)
                 if draw.unit() < chance {
                     // Contact past the first five yards before the throw is holding; inside them it is illegal contact.
+                    let contact = draw.unit() < (press ? 0.45 : 0.2)
+                    return DefensiveFoul(kind: contact ? .illegalContact : .holding, playerID: defender.id,
+                                         opponentID: receiver.id, declined: false)
+                }
+            }
+            // The rest of the pattern is covered too, away from the quarterback's reads. Each remaining
+            // receiver draws the nearest kind of defender left: corners on wideouts first, then safeties
+            // and linebackers. Nobody charted who won those routes, so the matchup itself sets the odds.
+            let charted = Set(matchups.flatMap { [$0.defender, $0.receiver] })
+            func order(_ position: Position) -> Int { position == .wr || position == .cb ? 0 : position == .te || position == .s ? 1 : 2 }
+            let receivers = offense.filter { [.wr, .te].contains($0.position) && !charted.contains($0.id) && $0.id != event.targetID }
+                .sorted { (order($0.position), $0.id) < (order($1.position), $1.id) }
+            let coverers = defense.filter { [.cb, .s, .lb].contains($0.position) && !charted.contains($0.id) && $0.id != event.rusherID }
+                .sorted { (order($0.position), $0.id) < (order($1.position), $1.id) }
+            for (receiver, defender) in zip(receivers, coverers) {
+                let edge = (receiver.skills.speed + receiver.skills.technique - defender.skills.speed - defender.skills.technique) / 2
+                let losing = 1.3 + 0.7 * tanh(edge / 12)
+                // Officials follow the ball, so a grab away from the reads is seen less often.
+                let chance = 0.0032 * 0.22 * losing * exp(edge / 20) * discipline(defender) * hold * (press ? 1.3 : 1)
+                if draw.unit() < chance {
                     let contact = draw.unit() < (press ? 0.45 : 0.2)
                     return DefensiveFoul(kind: contact ? .illegalContact : .holding, playerID: defender.id,
                                          opponentID: receiver.id, declined: false)

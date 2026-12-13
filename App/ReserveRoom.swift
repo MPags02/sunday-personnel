@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Injured reserve, the practice squad and pending waivers as tables (#494). Each move sits in its row.
@@ -49,7 +50,8 @@ struct ReserveRoom: View {
                     Section {
                         if lists.waivers.isEmpty { Text("No pending waivers.").foregroundStyle(Color.secondary) }
                         ForEach(lists.waivers) { w in
-                            WaiverWireLink(career: career, club: club, w: w)
+                            WaiverWireLink(career: career, club: club, w: w,
+                                           range: career.marketLine(for: w.athlete, observer: club).range)
                         }
                     } header: {
                         MoveHeader(title: "Waiver wire", chipWidth: 64, columns: WaiverWireLink.columns, trailing: 18)
@@ -426,6 +428,7 @@ private struct WaiverWireLink: View {
     let career: Career
     let club: Int
     let w: WaiverPlayer
+    let range: String?
 
     var body: some View {
         let former = career.clubs[w.formerClub].name
@@ -437,7 +440,7 @@ private struct WaiverWireLink: View {
             MoveRow(athlete: w.athlete, career: career, affiliation: former, name: w.athlete.name,
                     detail: "\(w.athlete.position.rawValue) · Age \(w.athlete.age) · \(former)",
                     mark: w.claims.contains(club) ? "Claim filed" : nil,
-                    overall: career.marketLine(for: w.athlete, observer: club).range, chipWidth: 64,
+                    overall: range, chipWidth: 64,
                     columns: Self.columns, values: [money(w.contract.current)])
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
@@ -445,40 +448,124 @@ private struct WaiverWireLink: View {
     }
 }
 
+private enum WeeklyWaiverCategory: String, CaseIterable {
+    case available = "Available", claimed = "Claimed", cleared = "Cleared"
+
+    func results(in report: WeeklyWaiverReport) -> [WeeklyWaiverReport.Result] {
+        switch self {
+        case .available: []
+        case .claimed: report.claimed
+        case .cleared: report.cleared
+        }
+    }
+}
+
+private actor WeeklyWaiverReader {
+    struct Player {
+        let athlete: Athlete
+        let club: Int?
+        let range: String
+    }
+
+    struct Read {
+        let report: WeeklyWaiverReport?
+        let players: [Int: Player]
+    }
+
+    func read(in career: Career, club: Int, category: WeeklyWaiverCategory, report existing: WeeklyWaiverReport?) -> Read? {
+        guard !Task.isCancelled else { return nil }
+        let report: WeeklyWaiverReport?
+        let players: [(athlete: Athlete, club: Int?)]
+        switch category {
+        case .available:
+            report = existing
+            players = (career.market?.reserves?.waivers ?? []).map { ($0.athlete, nil) }
+        case .claimed, .cleared:
+            let weekly = existing ?? career.weeklyWaiverReport
+            report = weekly
+            let ids = Set(category.results(in: weekly).compactMap(\.playerID))
+            if ids.isEmpty {
+                players = []
+            } else {
+                let people = career.currentPersonnel()
+                players = ids.sorted().compactMap { id in
+                    people[id].map { ($0.player, $0.club) }
+                }
+            }
+        }
+
+        var prepared: [Int: Player] = [:]
+        for (athlete, playerClub) in players {
+            guard !Task.isCancelled else { return nil }
+            let range = career.marketLine(for: athlete, observer: club).range
+            prepared[athlete.id] = Player(athlete: athlete, club: playerClub, range: range)
+        }
+        return Read(report: report, players: prepared)
+    }
+}
+
 struct WeeklyWaiverRoom: View {
+    private struct Request: Equatable {
+        let revision, career: UUID
+        let category: WeeklyWaiverCategory
+    }
+
     @EnvironmentObject var store: FrontOffice
     let club: Int
-    private enum Category: String, CaseIterable { case available = "Available", claimed = "Claimed", cleared = "Cleared" }
-    @State private var category = Category.available
+    @State private var category = WeeklyWaiverCategory.available
+    @State private var revision = UUID()
+    @State private var report: WeeklyWaiverReport?
+    @State private var prepared: [WeeklyWaiverCategory: [Int: WeeklyWaiverReader.Player]] = [:]
+    @State private var reader = WeeklyWaiverReader()
 
     var body: some View {
+        let request = store.career.map { Request(revision: revision, career: $0.id, category: category) }
         List {
             if let career = store.career {
-                let report = career.weeklyWaiverReport
+                let waivers = career.market?.reserves?.waivers ?? []
                 let team = career.clubs[club]
                 Section {
-                    MoveFigures(items: figures(career, team: team, filed: report.available.filter { $0.claims.contains(club) }.count))
+                    MoveFigures(items: figures(career, team: team, filed: waivers.filter { $0.claims.contains(club) }.count))
                     Picker("Wire activity", selection: $category) {
-                        ForEach(Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        ForEach(WeeklyWaiverCategory.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented)
                 }
                 switch category {
                 case .available:
                     Section {
-                        ForEach(report.available) { w in WaiverWireLink(career: career, club: club, w: w) }
-                        if report.available.isEmpty { Text("No players on waivers.").foregroundStyle(Color.secondary) }
+                        ForEach(waivers) { w in
+                            WaiverWireLink(career: career, club: club, w: w, range: prepared[.available]?[w.id]?.range)
+                        }
+                        if waivers.isEmpty { Text("No players on waivers.").foregroundStyle(Color.secondary) }
                     } header: {
-                        MoveHeader(title: "Available this week · \(report.available.count)", chipWidth: 64,
+                        MoveHeader(title: "Available this week · \(waivers.count)", chipWidth: 64,
                                    columns: WaiverWireLink.columns, trailing: 18)
                     }
-                case .claimed: results("Claimed", report.claimed, career)
-                case .cleared: results("Cleared waivers", report.cleared, career)
+                case .claimed, .cleared:
+                    if let report, let players = prepared[category] {
+                        results(category == .claimed ? "Claimed" : "Cleared waivers",
+                                category.results(in: report), career, players: players)
+                    } else {
+                        ProgressView("Loading waiver results…")
+                    }
                 }
             }
         }
         .listStyle(.plain)
         .navigationTitle("Waiver wire report")
         .playerFiles()
+        .onReceive(store.$career.dropFirst()) { _ in
+            revision = UUID()
+            report = nil
+            prepared.removeAll()
+        }
+        .task(id: request) {
+            guard let request, let career = store.career, career.id == request.career, prepared[request.category] == nil,
+                  let result = await reader.read(in: career, club: club, category: request.category, report: report),
+                  !Task.isCancelled, revision == request.revision, category == request.category else { return }
+            report = result.report
+            prepared[request.category] = result.players
+        }
     }
 
     private func figures(_ career: Career, team: GameClub, filed: Int) -> [MoveFigure] {
@@ -494,17 +581,19 @@ struct WeeklyWaiverRoom: View {
         return items
     }
 
-    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], _ career: Career) -> some View {
-        let people = career.currentPersonnel()
-        return Section {
+    private func results(_ title: String, _ rows: [WeeklyWaiverReport.Result], _ career: Career,
+                         players: [Int: WeeklyWaiverReader.Player]) -> some View {
+        Section {
             ForEach(rows) { row in
-                let found = people[row.playerID ?? -1]
+                let found = row.playerID.flatMap { players[$0] }
+                let affiliation = found?.club.map { career.moveAffiliation($0) } ?? ""
                 let route = [row.clubs, row.period].filter { !$0.isEmpty }.joined(separator: " · ")
-                MoveRow(athlete: found?.player, career: career, affiliation: found.map { career.moveAffiliation($0.club) } ?? "",
-                        name: found?.player.name ?? row.name,
-                        detail: found.map { "\($0.player.position.rawValue) · \(route)" } ?? route,
-                        overall: found.map { career.marketLine(for: $0.player, observer: club).range }, chipWidth: 64,
-                        file: found.map { PlayerFileTarget.athlete($0.player) } ?? row.playerID.map { PlayerFileTarget.player($0) })
+                MoveRow(athlete: found?.athlete, career: career, affiliation: affiliation,
+                        name: found?.athlete.name ?? row.name,
+                        detail: found.map { "\($0.athlete.position.rawValue) · \(route)" } ?? route,
+                        overall: found?.range, chipWidth: 64,
+                        file: found.map { PlayerFileTarget.athlete($0.athlete) }
+                            ?? row.playerID.map { PlayerFileTarget.player($0) })
             }
             if rows.isEmpty { Text("None reported.").foregroundStyle(Color.secondary) }
         } header: {

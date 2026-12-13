@@ -11,6 +11,7 @@ struct BroadcastRoom: View {
     @State private var report = Report.plays
     @State private var box: BoxScoreSelection
     @State private var boxScore: BroadcastBoxScore
+    @State private var openedPlayer: Int?
     @State private var filmNames: ((Int) -> String)?
     @State private var cast: [Int: (player: Athlete, club: Int)] = [:]
     @State private var playing = false
@@ -100,12 +101,15 @@ struct BroadcastRoom: View {
                     case .box:
                         // The scoring summary names the winner, so it waits for the final whistle.
                         if finished { ScoringSummaryLink(career: career, game: game) }
-                        BoxScoreRows(game: boxScore.record, career: career, selection: $box)
+                        BoxScoreRows(game: boxScore.record, career: career, selection: $box) { openedPlayer = $0 }
                     }
                 }
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
+            .navigationDestination(item: $openedPlayer) { id in
+                GameRoom(game: boxScore.record, career: career, playerID: id)
+            }
             .navigationTitle("Broadcast").playerFiles()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Close") { dismiss() } }
@@ -517,7 +521,7 @@ private struct DriveField: View {
                 ForEach(1..<10, id: \.self) { ten in
                     Rectangle().fill(Color.white.opacity(0.28)).frame(width: 1).offset(x: x(Double(ten * 10)))
                     Text(verbatim: String(ten <= 5 ? ten * 10 : 100 - ten * 10))
-                        .scaledSystemFont(9, weight: .bold).foregroundStyle(Color.white.opacity(0.8))
+                        .font(.system(size: 9, weight: .bold)).foregroundStyle(Color.white.opacity(0.8))
                         .position(x: x(Double(ten * 10)), y: height - 8)
                 }
                 ForEach(bars) { bar in
@@ -577,7 +581,7 @@ private struct LastPlayCard: View {
             VStack(spacing: 2) {
                 Text(verbatim: play.broadcastKind).font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                 Text(verbatim: play.broadcastYards).font(.system(.largeTitle, design: .serif).bold()).monospacedDigit()
-                    .foregroundStyle(play.broadcastTone).lineLimit(1).minimumScaleFactor(0.75)
+                    .foregroundStyle(play.broadcastTone).lineLimit(1).minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 if let tag = play.broadcastTag {
                     Text(verbatim: tag.title).font(.caption2.weight(.bold)).foregroundStyle(Color.primary)

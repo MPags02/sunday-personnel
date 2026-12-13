@@ -34,6 +34,36 @@ public struct LeagueHeadline: Identifiable, Equatable {
     }
 }
 
+
+/// The identity and figures used by the News retirement, record and milestone headlines.
+private struct LeagueFeedSeason: Decodable {
+    private enum CodingKeys: String, CodingKey { case year, club, name, line }
+    private enum LineKeys: String, CodingKey {
+        case snaps, passYards, rushYards, receivingYards, defensiveSacks, interceptionsMade
+    }
+
+    let season: PlayerSeason
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let figures = try values.nestedContainer(keyedBy: LineKeys.self, forKey: .line)
+        var line = PlayerLine()
+        line.snaps = try figures.decode(Int.self, forKey: .snaps)
+        line.passYards = try figures.decode(Int.self, forKey: .passYards)
+        line.rushYards = try figures.decode(Int.self, forKey: .rushYards)
+        line.receivingYards = try figures.decode(Int.self, forKey: .receivingYards)
+        line.defensiveSacks = try figures.decode(Double.self, forKey: .defensiveSacks)
+        line.interceptionsMade = try figures.decodeIfPresent(Int.self, forKey: .interceptionsMade)
+        season = try PlayerSeason(year: values.decode(Int.self, forKey: .year),
+                                  club: values.decode(Int.self, forKey: .club), line: line,
+                                  name: values.decodeIfPresent(String.self, forKey: .name))
+    }
+
+    static func read(_ file: FiledPlayerSeasons) -> [PlayerSeason]? {
+        file.read([Self].self)?.map(\.season) ?? file.read()
+    }
+}
+
 extension LeagueMarket {
     func contractHeadline(for deal: Deal) -> LeagueHeadline.Kind? {
         // Keep the wire focused on deals with a large annual cap impact or guarantee.
@@ -88,7 +118,8 @@ public extension Career {
         }
         for player in retirees ?? [] where player.year + 1 >= fromYear {
             try checkingCancellation()
-            let seasons = priorSeasons(player.id).filter { $0.line.snaps > 0 }.count
+            let history = historyArchive.history(for: player.id, readingFiled: LeagueFeedSeason.read)
+            let seasons = history?.lazy.filter { $0.line.snaps > 0 }.count ?? 0
             guard seasons >= 8 || decorated.contains(player.id) else { continue }
             let name = player.athlete.name
             let summary = seasons > 0 ? "\(name) retired after \(seasons) recorded \(seasons == 1 ? "season" : "seasons")." : "\(name) retired."
@@ -119,7 +150,7 @@ public extension Career {
         try historyArchive.visit(in: nil, while: {
             try checkingCancellation()
             return true
-        }) { player, history in
+        }, readingFiled: LeagueFeedSeason.read) { player, history in
             var careerTotals = Array(repeating: 0.0, count: categories.count)
             for season in history.sorted(by: { $0.year < $1.year }) where closed.contains(season.year) {
                 for index in categories.indices {

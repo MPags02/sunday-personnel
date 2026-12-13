@@ -18,7 +18,7 @@ struct HonoreeLink<Label: View>: View {
 
 private enum HonoreeFile {
     case athlete(Athlete)
-    case history(awards: [String], seasons: [PlayerSeason], resume: HallOfFameResume)
+    case history(RecordedPlayerHonors)
 }
 
 struct HonoreeFileRoom: View {
@@ -37,8 +37,8 @@ struct HonoreeFileRoom: View {
             switch file {
             case .athlete(let athlete):
                 AthleteCard(athlete: athlete, line: game.statistics[athlete.id])
-            case .history(let awards, let seasons, let resume):
-                CareerSheet(game: game, player: player, awards: awards, seasons: seasons, resume: resume)
+            case .history(let record):
+                CareerSheet(game: game, player: player, record: record)
             case nil:
                 ProgressView("Loading career file…")
             }
@@ -56,11 +56,10 @@ struct HonoreeFileRoom: View {
 private struct CareerSheet: View {
     let game: Career
     let player: Int
-    let awards: [String]
-    let seasons: [PlayerSeason]
-    let resume: HallOfFameResume
+    let record: RecordedPlayerHonors
 
     var body: some View {
+        let seasons = record.seasons
         let name = seasons.last(where: { $0.name != nil })?.name ?? "Player \(player)"
         let position = seasons.last(where: { $0.position != nil })?.position
         let first = seasons.first?.year, last = seasons.last?.year
@@ -77,13 +76,13 @@ private struct CareerSheet: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                HonorCounts(resume: resume)
+                HonorCounts(record: record)
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
             }
             PlayerSeasonStatsSection(game: game, playerID: player, name: name, position: position, athlete: nil)
-            if !awards.isEmpty {
+            if !record.awards.isEmpty {
                 Section("Honors") {
-                    ForEach(awards, id: \.self) { Text($0).font(.subheadline) }
+                    ForEach(record.awards, id: \.self) { Text($0).font(.subheadline) }
                 }
             }
         }
@@ -94,15 +93,16 @@ private struct CareerSheet: View {
 
 /// A career's honors as five counts: awards, All-Pro teams, Pro Bowls and championships.
 private struct HonorCounts: View {
-    let resume: HallOfFameResume
+    let record: RecordedPlayerHonors
 
     var body: some View {
-        let counts = [("Awards", resume.mvps + resume.defenders), ("AP1", resume.firstTeam), ("AP2", resume.secondTeam),
-                      ("PB", resume.proBowls), ("Titles", resume.championships)]
+        let counts = [("Awards", record.majorAwards), ("AP1", record.firstTeam), ("AP2", record.secondTeam),
+                      ("PB", record.proBowls), ("Titles", record.championships)]
         HStack(spacing: 6) {
             ForEach(counts, id: \.0) { label, count in
                 AlmanacTile(label: label, value: count == 0 ? "–" : String(count),
                             tint: count == 0 ? Color.secondary : Palette.goldInk)
+                    .accessibilityIdentifier("career-honor-\(label)")
             }
         }
     }
@@ -169,7 +169,7 @@ struct SeasonHonorsRoom: View {
                                 AlmanacBar(fraction: line.share / 100, tint: index == 0 ? Palette.goldInk : Color("PitchAccent"))
                                     .frame(width: 44)
                                 Text(verbatim: String(format: "%.0f", line.share)).font(.subheadline.weight(.bold))
-                                    .monospacedDigit().foregroundStyle(Color.primary).scaledColumn(30, .trailing)
+                                    .monospacedDigit().foregroundStyle(Color.primary).frame(width: 30, alignment: .trailing)
                             }
                         }
                         .accessibilityIdentifier("mvp-vote-\(line.player)")
@@ -278,9 +278,9 @@ struct HallOfFameRoom: View {
                         Text(verbatim: "Class of \(String(vote.year))")
                         Spacer(minLength: 4)
                         ForEach(["AWD", "AP1", "AP2", "PB", "CH"], id: \.self) {
-                            AlmanacLabel(text: $0).scaledColumn(26, .trailing)
+                            AlmanacLabel(text: $0).frame(width: 26, alignment: .trailing)
                         }
-                        AlmanacLabel(text: "Score").scaledColumn(44, .trailing)
+                        AlmanacLabel(text: "Score").frame(width: 44, alignment: .trailing)
                     }
                 } footer: {
                     Text("AWD: MVP and Defender of the year. AP1, AP2: All-Pro teams. PB: Pro Bowls. CH: championships. ST: seasons as a starter.")
@@ -293,7 +293,7 @@ struct HallOfFameRoom: View {
                             HonoreeLink(game: game, player: finalist.player) {
                                 HStack(spacing: 8) {
                                     Text(verbatim: String(finalist.voteRank)).font(.caption.weight(.bold)).monospacedDigit()
-                                        .foregroundStyle(Color.secondary).scaledColumn(22, .leading)
+                                        .foregroundStyle(Color.secondary).frame(width: 22, alignment: .leading)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(verbatim: finalist.name).font(.subheadline.weight(.semibold))
                                             .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
@@ -307,9 +307,9 @@ struct HallOfFameRoom: View {
                                                mark: HallOfFameVote.inductionBar / scale)
                                         .frame(width: 80)
                                     Text(verbatim: String(format: "%.1f", finalist.resume.score)).font(.subheadline.weight(.bold))
-                                        .monospacedDigit().foregroundStyle(Color.primary).scaledColumn(46, .trailing)
+                                        .monospacedDigit().foregroundStyle(Color.primary).frame(width: 46, alignment: .trailing)
                                     Text(verbatim: inducted.contains(finalist.player) ? "IN" : "").font(.caption2.weight(.bold))
-                                        .foregroundStyle(Palette.goldInk).scaledColumn(18, .trailing)
+                                        .foregroundStyle(Palette.goldInk).frame(width: 18, alignment: .trailing)
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(finalist.voteRank), \(finalist.name), score \(String(format: "%.1f", finalist.resume.score))\(inducted.contains(finalist.player) ? ", inducted" : "")"))
@@ -348,10 +348,10 @@ private struct HallMemberRow: View {
             Spacer(minLength: 2)
             ForEach(Array(counts.enumerated()), id: \.offset) { _, count in
                 Text(verbatim: count == 0 ? "·" : String(count)).font(.subheadline).monospacedDigit()
-                    .foregroundStyle(count == 0 ? Color.secondary : Color.primary).scaledColumn(26, .trailing)
+                    .foregroundStyle(count == 0 ? Color.secondary : Color.primary).frame(width: 26, alignment: .trailing)
             }
             Text(verbatim: String(format: "%.1f", resume.score)).font(.system(.subheadline, design: .serif).bold())
-                .monospacedDigit().foregroundStyle(Palette.goldInk).scaledColumn(44, .trailing)
+                .monospacedDigit().foregroundStyle(Palette.goldInk).frame(width: 44, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(member.name), \(resume.summary), score \(String(format: "%.1f", resume.score))"))
@@ -378,7 +378,19 @@ private struct RecordSummary {
     let coaches: [CoachRecord]
 }
 
+private struct ClubHonorees {
+    let winners: [ClubAwardWinner]
+    let members: [HallOfFameCandidate]
+}
+
 extension LeagueHistoryReader {
+    fileprivate func clubHonorees(in game: Career, club: Int) -> ClubHonorees? {
+        guard let winners = try? game.clubAwardWinners(club, checkingCancellation: { try Task.checkCancellation() }),
+              let members = try? game.clubHallOfFamers(club, checkingCancellation: { try Task.checkCancellation() }),
+              !Task.isCancelled else { return nil }
+        return ClubHonorees(winners: winners, members: members)
+    }
+
     func honorYears(in game: Career) -> [Int]? {
         try? game.honorSeasons(checkingCancellation: { try Task.checkCancellation() })
     }
@@ -396,11 +408,9 @@ extension LeagueHistoryReader {
         if let athlete = game.currentPersonnel(for: player)?.player ?? game.retirees?.last(where: { $0.id == player })?.athlete {
             return .athlete(athlete)
         }
-        guard let awards = playerAwards(in: game, player: player),
+        guard let record = try? game.recordedPlayerHonors(for: player, checkingCancellation: Task.checkCancellation),
               !Task.isCancelled else { return nil }
-        let seasons = game.priorSeasons(player)
-        guard !Task.isCancelled else { return nil }
-        return .history(awards: awards, seasons: seasons, resume: game.hallOfFameResume(for: player))
+        return .history(record)
     }
 
     fileprivate func seasonHonors(in game: Career, year: Int) -> SeasonHonorsData? {
@@ -580,13 +590,13 @@ struct RecordBookRoom: View {
                                         .font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                                 }
                                 Spacer(minLength: 4)
-                                Text(verbatim: String(coach.seasons)).monospacedDigit().scaledColumn(30, .trailing)
-                                Text(verbatim: coach.record).fontWeight(.bold).monospacedDigit().scaledColumn(64, .trailing)
+                                Text(verbatim: String(coach.seasons)).monospacedDigit().frame(width: 30, alignment: .trailing)
+                                Text(verbatim: coach.record).fontWeight(.bold).monospacedDigit().frame(width: 64, alignment: .trailing)
                                 Text(verbatim: coach.playoffWins + coach.playoffLosses > 0 ? "\(coach.playoffWins)–\(coach.playoffLosses)" : "–")
-                                    .monospacedDigit().scaledColumn(48, .trailing)
+                                    .monospacedDigit().frame(width: 48, alignment: .trailing)
                                 Text(verbatim: coach.titles > 0 ? String(coach.titles) : "–").fontWeight(.bold).monospacedDigit()
                                     .foregroundStyle(coach.titles > 0 ? Palette.goldInk : Color.secondary)
-                                    .scaledColumn(36, .trailing)
+                                    .frame(width: 36, alignment: .trailing)
                             }
                             .font(.subheadline)
                             .accessibilityElement(children: .ignore)
@@ -596,10 +606,10 @@ struct RecordBookRoom: View {
                         HStack(spacing: 4) {
                             Text("Head coaches")
                             Spacer(minLength: 4)
-                            AlmanacLabel(text: "Yrs").scaledColumn(30, .trailing)
-                            AlmanacLabel(text: "W-L").scaledColumn(64, .trailing)
-                            AlmanacLabel(text: "Playoff").scaledColumn(48, .trailing)
-                            AlmanacLabel(text: "Titles").scaledColumn(36, .trailing)
+                            AlmanacLabel(text: "Yrs").frame(width: 30, alignment: .trailing)
+                            AlmanacLabel(text: "W-L").frame(width: 64, alignment: .trailing)
+                            AlmanacLabel(text: "Playoff").frame(width: 48, alignment: .trailing)
+                            AlmanacLabel(text: "Titles").frame(width: 36, alignment: .trailing)
                         }
                     }
                 }
@@ -655,10 +665,12 @@ struct ClubHistoryRoom: View {
     let game: Career
     let club: Int
     @State private var loadedLeaders: (RecordRead, [RecordCategory: RecordEntry])?
+    @State private var loadedHonorees: (RecordRead, ClubHonorees)?
 
     var body: some View {
         let request = RecordRead(game, club: club)
         let leaders = loadedLeaders.flatMap { $0.0 == request ? $0.1 : nil }
+        let honorees = loadedHonorees.flatMap { $0.0 == request ? $0.1 : nil }
         let titles = game.clubChampionships(club)
         let seasons = game.clubSeasonHistory(club)
         let wins = seasons.reduce(0) { $0 + $1.standing.wins }, losses = seasons.reduce(0) { $0 + $1.standing.losses }
@@ -686,11 +698,11 @@ struct ClubHistoryRoom: View {
             Section {
                 ForEach(seasons) { season in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(verbatim: String(season.year)).fontWeight(.bold).monospacedDigit().scaledColumn(44, .leading)
-                        Text(verbatim: season.standing.label).monospacedDigit().scaledColumn(50, .leading)
-                        Text(verbatim: almanacOrdinal(season.divisionFinish)).foregroundStyle(Color.secondary).scaledColumn(34, .leading)
+                        Text(verbatim: String(season.year)).fontWeight(.bold).monospacedDigit().frame(width: 44, alignment: .leading)
+                        Text(verbatim: season.standing.label).monospacedDigit().frame(width: 50, alignment: .leading)
+                        Text(verbatim: almanacOrdinal(season.divisionFinish)).foregroundStyle(Color.secondary).frame(width: 34, alignment: .leading)
                         Text(verbatim: season.seed.map(String.init) ?? "–").monospacedDigit().foregroundStyle(Color.secondary)
-                            .scaledColumn(26, .leading)
+                            .frame(width: 26, alignment: .leading)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: season.result)
                                 .foregroundStyle(titles.contains(season.year) ? Palette.goldInk : (season.seed == nil ? Color.secondary : Color.primary))
@@ -705,10 +717,10 @@ struct ClubHistoryRoom: View {
                 }
             } header: {
                 HStack(spacing: 6) {
-                    AlmanacLabel(text: "Year").scaledColumn(44, .leading)
-                    AlmanacLabel(text: "W-L").scaledColumn(50, .leading)
-                    AlmanacLabel(text: "Div").scaledColumn(34, .leading)
-                    AlmanacLabel(text: "Seed").scaledColumn(26, .leading)
+                    AlmanacLabel(text: "Year").frame(width: 44, alignment: .leading)
+                    AlmanacLabel(text: "W-L").frame(width: 50, alignment: .leading)
+                    AlmanacLabel(text: "Div").frame(width: 34, alignment: .leading)
+                    AlmanacLabel(text: "Seed").frame(width: 26, alignment: .leading)
                     AlmanacLabel(text: "Finish and coach")
                     Spacer(minLength: 0)
                 }
@@ -733,8 +745,10 @@ struct ClubHistoryRoom: View {
                     ProgressView("Loading career leaders…")
                 }
             }
-            let winners = game.clubAwardWinners(club)
-            if !winners.isEmpty {
+            if honorees == nil {
+                Section { ProgressView("Loading club honors…") }
+            }
+            if let winners = honorees?.winners, !winners.isEmpty {
                 Section("Award winners") {
                     ForEach(winners) { winner in
                         HonoreeLink(game: game, player: winner.player) {
@@ -744,8 +758,7 @@ struct ClubHistoryRoom: View {
                     }
                 }
             }
-            let members = game.clubHallOfFamers(club)
-            if !members.isEmpty {
+            if let members = honorees?.members, !members.isEmpty {
                 Section("Hall of Famers") {
                     ForEach(members) { member in
                         HonoreeLink(game: game, player: member.player) {
@@ -765,6 +778,12 @@ struct ClubHistoryRoom: View {
                   !Task.isCancelled else { return }
             loadedLeaders = (request, leaders)
         }
+        .task(id: request) {
+            guard loadedHonorees?.0 != request,
+                  let honorees = await LeagueHistoryReader.shared.clubHonorees(in: game, club: club),
+                  !Task.isCancelled else { return }
+            loadedHonorees = (request, honorees)
+        }
         .navigationTitle("\(game.clubs[club].name) history").playerFiles()
     }
 }
@@ -779,12 +798,12 @@ private struct ClubWinsChart: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(seasons) { season in
                     VStack(spacing: 2) {
-                        Text(verbatim: String(season.standing.wins)).scaledSystemFont(10, weight: .bold).monospacedDigit()
+                        Text(verbatim: String(season.standing.wins)).font(.system(size: 10, weight: .bold)).monospacedDigit()
                         RoundedRectangle(cornerRadius: 2)
                             .fill(titles.contains(season.year) ? Palette.goldInk
                                   : (season.seed != nil ? Color("PitchAccent") : Color(uiColor: .systemGray3)))
                             .frame(height: CGFloat(season.standing.wins) * 4 + 2)
-                        Text(verbatim: "'" + String(String(season.year).suffix(2))).scaledSystemFont(9).monospacedDigit()
+                        Text(verbatim: "'" + String(String(season.year).suffix(2))).font(.system(size: 9)).monospacedDigit()
                             .foregroundStyle(Color.secondary)
                     }
                     .frame(maxWidth: .infinity)

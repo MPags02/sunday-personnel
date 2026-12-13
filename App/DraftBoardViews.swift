@@ -80,7 +80,7 @@ struct ProspectBoardRow: View {
                 HStack(spacing: 8) {
                     Text(verbatim: prospect.publicRank.map { String($0) } ?? "–")
                         .font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(Color.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.6).scaledColumn(30)
+                        .lineLimit(1).minimumScaleFactor(0.6).frame(width: 30)
                     PlayerHeadshot(athlete: prospect.athlete, career: career, affiliation: prospect.school)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
@@ -113,7 +113,7 @@ struct ProspectBoardRow: View {
                         .font(.footnote.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                         ReadRangeBar(low: estimate.low, high: estimate.high, potentialLow: potential.low, potentialHigh: potential.high)
                     }
-                    .scaledColumn(112)
+                    .frame(width: 112)
                 }
             }
         }
@@ -137,7 +137,7 @@ struct BoardColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            heading("RK", index: 0, label: "Sort by public rank").scaledColumn(30)
+            heading("RK", index: 0, label: "Sort by public rank").frame(width: 30)
             // The prospect column sorts by the public board too. As a button its label is not a loose text node,
             // which the text size audit flags low on the board.
             Button { sort(0) } label: {
@@ -152,7 +152,7 @@ struct BoardColumnHeader: View {
                 Spacer(minLength: 0)
                 heading("POTENTIAL", index: 2, label: "Sort by potential")
             }
-            .scaledColumn(112)
+            .frame(width: 112)
         }
         .font(.caption2.weight(.bold))
         .buttonStyle(.borderless)
@@ -404,7 +404,7 @@ struct DraftSelectionRow: View {
         let owner = prospect.teamID ?? -1
         HStack(spacing: 8) {
             Text(verbatim: prospect.draftSlot.map { "#\($0)" } ?? "").font(.subheadline.weight(.bold)).monospacedDigit()
-                .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.6).scaledColumn(38, .leading)
+                .foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.6).frame(width: 38, alignment: .leading)
             PlayerHeadshot(athlete: prospect.athlete, career: career, affiliation: prospect.school)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
@@ -453,7 +453,7 @@ struct DraftReelCard: View {
             VStack(spacing: 1) {
                 Text("PICK").font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                 Text(verbatim: prospect.draftSlot.map { String($0) } ?? "").font(.system(.title2, design: .serif).bold())
-                    .monospacedDigit().foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.75)
+                    .monospacedDigit().foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 Text(verbatim: tag).font(.caption2.weight(.bold)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.6)
             }
@@ -596,13 +596,21 @@ struct ScoutedRatingRow: View {
     var body: some View {
         if let low = rating.low, let high = rating.high, !typeSize.isAccessibilitySize {
             HStack(spacing: 10) {
-                Text(verbatim: rating.label).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
-                ReadRangeBar(low: low, high: high).frame(width: 96)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: rating.label).font(.subheadline)
+                    if rating.publicTape == true {
+                        Text("Public tape").font(.caption2).foregroundStyle(Color.secondary)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                ReadRangeBar(low: low, high: high, nowColor: rating.publicTape == true ? Color.secondary.opacity(0.6) : Color.primary)
+                    .frame(width: 96)
                 Text(verbatim: "\(low)\u{2060}–\u{2060}\(high)").font(.subheadline.weight(.semibold)).monospacedDigit()
                     .frame(minWidth: 58, alignment: .trailing)
             }
         } else {
-            let estimate = if let low = rating.low, let high = rating.high { "\(low)–\(high)" } else { "Unscouted" }
+            let estimate = if let low = rating.low, let high = rating.high {
+                rating.publicTape == true ? "\(low)–\(high) · public tape" : "\(low)–\(high)"
+            } else { "Unscouted" }
             LabeledContent(rating.label, value: estimate).monospacedDigit()
         }
     }

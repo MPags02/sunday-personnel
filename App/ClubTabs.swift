@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A step that ends a period of the year or the career. The office asks before taking one (#282).
@@ -310,7 +311,7 @@ struct ClubTabs: View {
                           standing: placeText, figures: figures) {
             if offseason, let phase {
                 let order: [LeaguePhase] = [.review, .retention, .freeAgency, .draft, .camp]
-                PhaseTrack(steps: ["Review", "Retention", "Free agency", "Draft", "Camp", "Kickoff"],
+                PhaseTrack(steps: ["Review", "Re-sign", "Free agency", "Draft", "Camp", "Kickoff"],
                            current: order.firstIndex(of: phase) ?? 0)
             } else {
                 // The season at a glance opens the schedule (#520).
@@ -460,8 +461,8 @@ struct ClubTabs: View {
                         HStack {
                             Text(verbatim: "EXPIRING · TOP \(min(4, review.players.count)) OF \(review.players.count)")
                             Spacer()
-                            Text("OVR").scaledColumn(48, .trailing)
-                            Text("AGE").scaledColumn(32, .trailing)
+                            Text("OVR").frame(width: 48, alignment: .trailing)
+                            Text("AGE").frame(width: 32, alignment: .trailing)
                         }
                         .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                         ForEach(review.players.prefix(4)) { player in
@@ -473,9 +474,9 @@ struct ClubTabs: View {
                                     .foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
                                 RatingChip(range: career.marketLine(for: player, observer: club).range)
-                                    .scaledColumn(48, .trailing)
+                                    .frame(width: 48, alignment: .trailing)
                                 Text(verbatim: String(player.age)).font(.subheadline).monospacedDigit()
-                                    .foregroundStyle(Color.secondary).scaledColumn(32, .trailing)
+                                    .foregroundStyle(Color.secondary).frame(width: 32, alignment: .trailing)
                             }
                             .contentShape(Rectangle())
                             .opensPlayerFile(.athlete(player))
@@ -519,7 +520,7 @@ struct ClubTabs: View {
                                  file: .athlete(player)),
                          id: "holdout-\(player.id)") { PlayerContract(club: club, playerID: player.id) }
             }
-            deskLink(DeskRow(symbol: "checklist", title: "Opening roster", detail: "\(team.players.count) / 53 on the active roster",
+            deskLink(DeskRow(symbol: "checklist", title: "Review proposed 53", detail: "\(team.players.count) / 53 on the active roster",
                              action: "Review", urgent: team.players.count != 53)) { CutdownRoom(club: club) }
             if !market.offers.isEmpty {
                 deskButton(DeskRow(symbol: "checkmark.seal", title: "Resolve camp offers", action: "Resolve")) {
@@ -531,7 +532,7 @@ struct ClubTabs: View {
                                  detail: OfferAnswerTally.summary(career.latestOfferAnswers), action: "Open"),
                          id: "camp-offer-answers") { OfferAnswersRoom(club: club) }
             }
-            deskLink(DeskRow(symbol: "figure.american.football", title: "Training camp", detail: "Position battles and camp movers", action: "Open")) { CampRoom(club: club) }
+            deskLink(DeskRow(symbol: "figure.american.football", title: "Camp position battles", action: "Open")) { CampRoom(club: club) }
             deskLink(DeskRow(symbol: "graduationcap", title: "Undrafted rookies", action: "Open")) { DraftRoom(club: club) }
         // Review and the draft used to leave this list as a bare heading (#523).
         case .review:
@@ -557,28 +558,30 @@ struct ClubTabs: View {
         // The latest headlines sit on the desk; the whole wire is one tap further (#518).
         DeskHeading(title: "Latest league news")
         OfficeWireBrief(career: career)
-        deskLink(DeskRow(symbol: "newspaper", title: "League wire", detail: "All news, moves, retirements and hires",
+        deskLink(DeskRow(symbol: "newspaper", title: "League feed", detail: "All news, moves, retirements and hires",
                          action: "Open")) { LeagueFeedRoom(career: career) }
         let played = career.schedule.filter(\.played)
         if let week = played.map(\.week).max() {
             // The GM's own game leads; the rest follow in schedule order.
             let games = played.filter { $0.week == week }.sorted { ($0.includes(club) ? 0 : 1, $0.id) < ($1.includes(club) ? 0 : 1, $1.id) }
             DeskHeading(title: "\(Career.weekName(week)) scores")
-            DeskCard {
-                VStack(spacing: 4) {
-                    ForEach(games) { game in
-                        // Each score opens that game's box score (#520).
-                        FixtureLink(career: career, fixture: game) {
-                            HStack(spacing: 8) {
-                                DeskScore(away: game.away, home: game.home, awayName: career.clubs[game.away].name,
-                                          homeName: career.clubs[game.home].name, awayPoints: game.awayScore ?? 0,
-                                          homePoints: game.homeScore ?? 0)
-                                if FixtureLink<EmptyView>.opens(game, in: career) { FixtureArrow() }
+            SeasonArchiveReader(career: career, fixtures: Set(games.map(\.id))) { archive in
+                DeskCard {
+                    VStack(spacing: 4) {
+                        ForEach(games) { game in
+                            // Each score opens that game's box score (#520).
+                            FixtureLink(career: career, fixture: game, archive: archive) { opens in
+                                HStack(spacing: 8) {
+                                    DeskScore(away: game.away, home: game.home, awayName: career.clubs[game.away].name,
+                                              homeName: career.clubs[game.home].name, awayPoints: game.awayScore ?? 0,
+                                              homePoints: game.homeScore ?? 0)
+                                    if opens { FixtureArrow() }
+                                }
+                                .contentShape(Rectangle())
                             }
-                            .contentShape(Rectangle())
+                            .accessibilityIdentifier("office-score-\(game.id)")
+                            if game.id != games.last?.id { Divider() }
                         }
-                        .accessibilityIdentifier("office-score-\(game.id)")
-                        if game.id != games.last?.id { Divider() }
                     }
                 }
             }
@@ -631,40 +634,13 @@ struct ClubTabs: View {
         DeskHeading(title: "Medical report")
         medicalReport
         DeskHeading(title: "Staff")
-        DeskCard {
-            VStack(spacing: 8) {
-                LabeledContent("Head coach", value: career.offices[club].coach)
-                LabeledContent("Attack", value: team.plan.offense.rawValue)
-                LabeledContent("Coverage", value: team.plan.defense.rawValue)
-            }
-            .font(.subheadline)
-        }
+        DeskCard { ClubStaffCard(career: career, club: club) }
         deskLink(DeskRow(symbol: "person.2", title: "Manage staff", action: "Open")) { StaffRoom(club: club) }
         DeskHeading(title: "Owner")
-        DeskCard {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(owner.target).font(.subheadline.weight(.semibold))
-                if let progress = owner.progress { Text(progress).font(.subheadline) }
-                Text(owner.pressure).font(.subheadline)
-                if let review = owner.priorReview { Text(review).font(.subheadline) }
-            }
-        }
+        OwnerCard(career: career, club: club)
         if career.seasonEnded, let finish = career.history.last {
-            let table = Standings.table(career.schedule)
-            let division = Standings.ranked(table.filter { $0.id / 4 == club / 4 })
-            DeskHeading(title: "Season review")
-            DeskCard {
-                VStack(spacing: 8) {
-                    LabeledContent("Your record", value: table[club].label)
-                    if let place = division.firstIndex(where: { $0.id == club }) {
-                        LabeledContent("Division finish", value: "\(place + 1) of \(division.count)")
-                    }
-                    LabeledContent("Points for", value: table[club].pointsFor.formatted())
-                    LabeledContent("Points against", value: table[club].pointsAgainst.formatted())
-                    LabeledContent("Champion", value: career.clubs[finish.champion].name)
-                }
-                .font(.subheadline)
-            }
+            DeskHeading(title: "Season review · \(String(finish.year))")
+            SeasonReviewCard(career: career, club: club, champion: finish.champion)
         }
         DeskHeading(title: "Career")
         deskLink(DeskRow(symbol: "gearshape", title: "Settings", action: "Open")) { CareerOptions() }
@@ -800,7 +776,7 @@ struct ClubTabs: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(fixture: fixture) }
         .playerFiles()
-        .navigationTitle("Office")
+        .navigationTitle("Front office")
         .navigationDestination(isPresented: $showCutdown) { CutdownRoom(club: club) }
         .navigationDestination(isPresented: $showRound) {
             if let round = career.market?.lastBiddingRound { BiddingRoundRoom(round: round, career: career, club: club) }
@@ -884,6 +860,21 @@ private enum TeamRoute: Hashable { case returnDepth, leaders, stats, development
 /// The Team tab (#485): the club's figures, then the depth chart as a rail of position cards over one position's
 /// table, or the whole roster as one sortable table.
 struct DepthChart: View {
+    private struct ScoutingRequest: Hashable {
+        let career, revision: UUID
+        let club: Int
+        let position: Position
+        let columns: DepthColumns
+
+        var figures: Self {
+            Self(career: career, revision: revision, club: club, position: position, columns: .figures)
+        }
+
+        var skills: Self {
+            Self(career: career, revision: revision, club: club, position: position, columns: .skills)
+        }
+    }
+
     @EnvironmentObject var store: FrontOffice
     let career: Career
     let club: Int
@@ -892,6 +883,9 @@ struct DepthChart: View {
     @State private var unit: DepthUnit
     @State private var view: TeamView
     @State private var columns = DepthColumns.figures
+    @State private var scoutingRevision = UUID()
+    @State private var scouting: [ScoutingRequest: DepthChartScouting] = [:]
+    @State private var scoutingReader = DepthChartScoutingReader()
     @State private var openPlayer: Int?
     /// The player whose file is open, kept so the file stays up after he leaves the roster (a release from his file).
     @State private var opened: Athlete?
@@ -906,6 +900,10 @@ struct DepthChart: View {
     }
     var body: some View {
         let team = career.clubs[club]
+        let request = ScoutingRequest(career: career.id, revision: scoutingRevision, club: club,
+                                      position: position, columns: columns)
+        let read = scouting[request] ?? scouting[request.figures] ?? scouting[request.skills]
+        let duty = view == .depth && position == .k ? team.emergencyPlacekickDuty : nil
         Group {
           if view == .roster {
             RosterTable(career: career, club: club, editable: editable, view: $view)
@@ -917,25 +915,34 @@ struct DepthChart: View {
                 DepthUnitPicker(selection: $unit)
                 PositionRail(career: career, club: club, positions: unit.positions, selection: $position)
                 if editable { links }
-                if position == .k, let duty = team.emergencyPlacekickDuty {
+                if let duty {
                     NavigationLink {
                         AthleteCard(athlete: duty.player, line: career.statistics[duty.player.id], depthClub: editable ? club : nil)
                     } label: {
                         VStack(alignment: .leading) {
-                            Text("Emergency kicker · " + (career.userClub.map { career.nameWithUnbrokenOverall(duty.player, observer: $0) } ?? duty.player.name))
+                            Text("Emergency kicker · " + (read?.emergencyKicker ?? duty.player.name))
                             Text(duty.report).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                 }
             }
             DepthLadderSection(career: career, club: club, position: position, editable: editable,
-                               columns: $columns, open: { opened = $0; openPlayer = $0.id })
+                               columns: $columns, scouting: read?.players ?? [:],
+                               open: { opened = $0; openPlayer = $0.id })
+          }
+          .task(id: request) {
+              guard scouting[request] == nil, (request.columns == .skills || scouting[request.skills] == nil),
+                    let result = await scoutingReader.read(in: career, club: request.club, position: request.position,
+                                                           includeSkills: request.columns == .skills, emergencyKicker: duty?.player),
+                    !Task.isCancelled, scoutingRevision == request.revision,
+                    position == request.position, columns == request.columns else { return }
+              scouting[request] = result
           }
           .onChange(of: unit) { _, next in
               if !next.positions.contains(position), let first = next.positions.first { position = first }
           }
           }
-        }.navigationTitle(view == .depth ? "Depth chart" : "Roster").playerFiles()
+        }.navigationTitle("Depth chart").playerFiles()
             .navigationDestination(item: $openPlayer) { id in
                 if let player = team.players.first(where: { $0.id == id }) ?? (opened?.id == id ? opened : nil) {
                     AthleteCard(athlete: player, line: career.statistics[player.id], depthClub: editable ? club : nil)
@@ -948,6 +955,10 @@ struct DepthChart: View {
                 case .stats: SeasonStatsRoom(game: career, club: club)
                 case .development: DevelopmentUpdateRoom(club: club)
                 }
+            }
+            .onReceive(store.$career.dropFirst()) { _ in
+                scoutingRevision = UUID()
+                scouting.removeAll()
             }
             .toolbar {
                 if editable {
@@ -1019,6 +1030,11 @@ private struct PlayerFileSeasonRequest: Equatable {
     }
 }
 
+private struct PlayerFileChartRequest: Equatable {
+    let file: PlayerFileSeasonRequest
+    let season: Int
+}
+
 private struct PlayerFileSeasonOverview {
     struct RecentSeason {
         let year: Int
@@ -1026,7 +1042,6 @@ private struct PlayerFileSeasonOverview {
         let splits: [String]
         /// The season's leading figures with their league rank, for the tiles above the table (#486).
         let tiles: [FileTile]
-        let chart: PlayerGameChart?
     }
 
     let grades: [(year: Int, overall: Int)]
@@ -1052,13 +1067,16 @@ private extension LeagueHistoryReader {
                          note: career.seasonStatRank(of: athlete.id, in: column, year: season.year)
                             .map { rankOrdinal($0) + " in league" } ?? "")
             }
-            let chart = try? career.gameChart(for: athlete, season: season.year, checkingCancellation: Task.checkCancellation)
-            recent = .init(year: season.year, line: season.line, splits: splits, tiles: tiles, chart: chart)
+            recent = .init(year: season.year, line: season.line, splits: splits, tiles: tiles)
         } else {
             recent = nil
         }
         guard !Task.isCancelled else { return nil }
         return PlayerFileSeasonOverview(grades: Array(grades.suffix(8)), development: development, recent: recent)
+    }
+
+    func playerGameChart(in career: Career, athlete: Athlete, year: Int) -> PlayerGameChart? {
+        try? career.gameChart(for: athlete, season: year, checkingCancellation: Task.checkCancellation)
     }
 }
 
@@ -1068,7 +1086,42 @@ private struct PlayerCareerDetails {
     let medicalReports: [String]
 }
 
+private struct PlayerDevelopmentDetails {
+    struct Current {
+        let read: PlayerDevelopmentRead
+        let room: String
+        let mentoring: Int
+    }
+
+    let prospect: Prospect?
+    let current: Current?
+}
+
+private extension LeagueHistoryReader {
+    func playerDevelopmentDetails(in career: Career, athlete: Athlete, observer: Int?,
+                                  onMarket: Bool) -> PlayerDevelopmentDetails? {
+        guard !Task.isCancelled else { return nil }
+        let prospect = career.collegeFile(for: athlete.id)
+        guard !Task.isCancelled else { return nil }
+        let current = observer.flatMap { observer -> PlayerDevelopmentDetails.Current? in
+            guard let read = career.playerDevelopmentRead(of: athlete, observer: observer) else { return nil }
+            let potential = read.potential
+            let grade = RatingSpan(career.displayedProGrade(athlete, observer: observer, onMarket: onMarket).grade)
+            let room = potential.peaked ? "At peak" : grade.map { "Up to +\(max(0, potential.high - $0.middle))" } ?? potential.text
+            return .init(read: read, room: room, mentoring: career.mentoringRating(of: athlete, observer: observer))
+        }
+        return Task.isCancelled ? nil : PlayerDevelopmentDetails(prospect: prospect, current: current)
+    }
+}
+
 struct AthleteCard: View {
+    private struct DevelopmentRequest: Equatable {
+        let career: UUID
+        let player: Int
+        let observer: Int?
+        let revision: UUID
+    }
+
     private typealias Affiliation = (club: Int?, status: String?, retired: Bool)
 
     private struct HistoryRequest: Equatable {
@@ -1095,12 +1148,17 @@ struct AthleteCard: View {
     private let siblings: [Athlete]
     @State private var stepped: Athlete?
     @State private var chosenArea: PlayerFileArea?
+    @State private var tradeRevision = UUID()
+    @State private var loadedTrade: (request: PlayerFileTradeRequest, quote: PlayerTradeQuote?)?
     @State private var releasing = false
     @State private var loadedOverview: (request: PlayerFileSeasonRequest, overview: PlayerFileSeasonOverview)?
+    @State private var loadedChart: (request: PlayerFileChartRequest, chart: PlayerGameChart?)?
     @State private var loadedAlignment: (request: ReceivingAlignmentRequest, periods: [ReceivingAlignmentPeriod])?
     @State private var loadedHonors: (request: HistoryRequest, awards: [String])?
     @State private var loadedMoves: (request: HistoryRequest, moves: [String])?
     @State private var loadedDetails: (request: HistoryRequest, details: PlayerCareerDetails)?
+    @State private var developmentRevision = UUID()
+    @State private var loadedDevelopment: (request: DevelopmentRequest, details: PlayerDevelopmentDetails)?
     private var receivesRoutes: Bool { [.wr, .te].contains(athlete.position) }
     private var athlete: Athlete { stepped ?? subject }
     private var line: PlayerLine? { stepped == nil ? subjectLine : store.career?.statistics[athlete.id] }
@@ -1144,8 +1202,16 @@ struct AthleteCard: View {
         }
         .navigationTitle("Player file")
         .playerFiles()
+        .onReceive(store.$career.dropFirst()) { _ in
+            developmentRevision = UUID()
+            loadedDevelopment = nil
+        }
         .sheet(isPresented: $releasing) { ReleaseSheet(playerID: athlete.id).environment(\.openPlayerFile, nil) }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .onReceive(store.$career.dropFirst()) { _ in
+            tradeRevision = UUID()
+            loadedTrade = nil
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == athlete.id }) {
@@ -1185,22 +1251,45 @@ struct AthleteCard: View {
                 .padding(.horizontal).padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial)
-            } else if deal != nil, let owner = file.club, owner != club, file.status == nil, career.tradeWindowOpen,
-                      let asking = career.tradeAsk(for: athlete.id, from: owner) {
-                VStack(spacing: 6) {
-                    Text(verbatim: "\(career.clubs[owner].name) asks \(career.pickEquivalent(asking))")
-                        .font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
-                    NavigationLink {
-                        TradeProposalRoom(club: club, partner: owner, receiving: TradeAssets(players: [athlete.id]), asksOnOpen: true)
-                    } label: { FileBarLabel(title: "Trade for \(athlete.name)") }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("player-trade-for")
+            } else if let request = tradeRequest(in: career, file: file) {
+                let loaded = loadedTrade?.request == request ? loadedTrade : nil
+                Group {
+                    if let quote = loaded?.quote {
+                        VStack(spacing: 6) {
+                            Text(verbatim: "\(career.clubs[request.owner].name) asks \(quote.equivalent)")
+                                .font(.footnote).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                                .accessibilityIdentifier("player-trade-bar-price")
+                            NavigationLink {
+                                TradeProposalRoom(club: club, partner: request.owner,
+                                                  receiving: TradeAssets(players: [request.player]), asksOnOpen: true)
+                            } label: { FileBarLabel(title: "Trade for \(athlete.name)") }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("player-trade-for")
+                        }
+                    } else if loaded == nil {
+                        ProgressView("Loading trade price…")
+                    }
                 }
                 .padding(.horizontal).padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial)
+                .task(id: request) {
+                    guard loadedTrade?.request != request else { return }
+                    let quote = await LeagueHistoryReader.shared.playerTradeQuote(
+                        in: career, player: request.player, owner: request.owner
+                    )
+                    guard !Task.isCancelled, tradeRevision == request.revision,
+                          athlete.id == request.player else { return }
+                    loadedTrade = (request, quote)
+                }
             }
         }
+    }
+
+    private func tradeRequest(in career: Career, file: Affiliation) -> PlayerFileTradeRequest? {
+        guard let club = career.userClub, let owner = file.club, owner != club, file.status == nil,
+              career.tradeWindowOpen, career.market?.contracts[athlete.id] != nil else { return nil }
+        return PlayerFileTradeRequest(career: career.id, player: athlete.id, owner: owner, revision: tradeRevision)
     }
 
     /// The short tags under the card: his place on the depth chart, his roster status, his health and, for the
@@ -1288,10 +1377,11 @@ struct AthleteCard: View {
                                  changes: changes)
         }
         Section("Role and status") {
-            LabeledContent("Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available")
+            SheetFact(label: "Availability", value: athlete.weeksOut > 0 ? "Out \(athlete.weeksOut) weeks" : "Available",
+                      tone: athlete.weeksOut > 0 ? .bad : .good)
             if let club = depthClub, career.userClub == club,
                let rank = career.clubs[club].depth(at: athlete.position).firstIndex(where: { $0.id == athlete.id }) {
-                LabeledContent("Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
+                SheetFact(label: "Depth chart", value: "\(athlete.position.rawValue)\(rank + 1)")
                 if rank > 0 {
                     Button("Move to first on the depth chart") { store.edit(feedback: .depthChart) { $0.moveOnDepthChart(athlete.id, to: 0, for: club) } }
                 }
@@ -1300,35 +1390,42 @@ struct AthleteCard: View {
                 Text(exhibition).font(.subheadline.weight(.semibold))
             }
             if let observer = career.userClub, file.club == observer,
-               file.status == nil || file.status == "Practice squad" {
-                let report = career.proScoutingReport(for: athlete, observer: observer)
-                if let practice = file.status == "Practice squad" ? report.privatePractice : report.practiceWithLimitedFilm {
-                    Text(practice).font(.caption).foregroundStyle(.secondary)
-                }
+               file.status == nil || file.status == "Practice squad",
+               let practice = career.scoutingPracticeNote(for: athlete, observer: observer,
+                                                          limitedFilmOnly: file.status != "Practice squad") {
+                Text(practice).font(.caption).foregroundStyle(.secondary)
             }
             if let team = file.club, let observer = career.userClub,
                let fit = career.backfieldAssessment(for: athlete, observer: observer) {
-                LabeledContent("Staff view", value: fit)
-                LabeledContent("Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
+                SheetFact(label: "Staff view", value: fit)
+                SheetFact(label: "Coach assignment", value: PlayerRole.preferred(at: .rb, in: career.clubs[team].plan).name)
             }
             if let team = file.club, let decision = career.openingWeekQuarterbackDecision(for: athlete, club: team) {
                 Text(decision)
             }
             if let team = file.club, let cover = career.clubs[team].emergencyPlacekickDuty, cover.player.id == athlete.id {
-                LabeledContent("Emergency kicker", value: cover.report)
+                SheetFact(label: "Emergency kicker", value: cover.report)
             } else if let kicking = athlete.placekickReport {
-                LabeledContent("Placekicking", value: kicking)
+                SheetFact(label: "Placekicking", value: kicking)
             }
             if receivesRoutes {
-                LabeledContent("Route preference", value: athlete.style.routePreference)
+                SheetFact(label: "Route preference", value: athlete.style.routePreference)
                     .accessibilityIdentifier("receiver-preference")
                 if let team = file.club ?? career.userClub {
                     let assignment = PlayerRole.preferred(at: athlete.position, in: career.clubs[team].plan)
-                    LabeledContent(file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
+                    SheetFact(label: file.club == nil ? "Projected assignment" : "Coach assignment", value: assignment.name)
                         .accessibilityIdentifier("receiver-assignment")
                 }
                 if let depth = line?.receivingDepthSummary {
-                    LabeledContent("Catches/targets", value: depth)
+                    Group {
+                        if let charted = line?.film?.receivingDepth, charted.targets > 0 {
+                            FigureTable(columns: ["Catches/targets", "Under 20 yd", "20+ yd", "All"],
+                                        rows: [["Charted", "\(charted.catches - charted.deepCatches)/\(charted.targets - charted.deepTargets)",
+                                                "\(charted.deepCatches)/\(charted.deepTargets)", "\(charted.catches)/\(charted.targets)"]])
+                        } else {
+                            SheetFact(label: "Catches/targets", value: depth)
+                        }
+                    }
                         .accessibilityIdentifier("receiver-target-depth")
                 }
             }
@@ -1356,6 +1453,9 @@ struct AthleteCard: View {
         // The latest season leads: its figures with league ranks, the way into its full line, then its games.
         // The link stays near the top so the list has created it when the area opens.
         if let season = overview?.recent {
+            let player = athlete
+            let chartRequest = PlayerFileChartRequest(file: PlayerFileSeasonRequest(career, athlete: player), season: season.year)
+            let chart = loadedChart.flatMap { $0.request == chartRequest ? $0.chart : nil }
             Section {
                 let splits = season.splits
                 if !season.tiles.isEmpty { FileTiles(tiles: season.tiles) }
@@ -1369,10 +1469,16 @@ struct AthleteCard: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 }.accessibilityIdentifier("player-season-headline")
-                if let chart = season.chart {
+                if let chart {
                     PlayerGameBars(chart: chart) { club in career.clubs.indices.contains(club) ? career.clubs[club].name : "" }
-                        .id(chart.year * 100_000 + athlete.id)
+                        .id(chart.year * 100_000 + player.id)
                 }
+            }
+            .task(id: chartRequest) {
+                guard loadedChart?.request != chartRequest else { return }
+                let chart = await LeagueHistoryReader.shared.playerGameChart(in: career, athlete: player, year: chartRequest.season)
+                guard !Task.isCancelled else { return }
+                loadedChart = (chartRequest, chart)
             }
         }
         PlayerSeasonStatsSection(game: career, playerID: athlete.id, name: athlete.name, position: athlete.position, athlete: athlete)
@@ -1397,44 +1503,45 @@ struct AthleteCard: View {
 
     /// How high he could go, how fast he is moving and how willing he is to teach, apart from his ratings.
     @ViewBuilder private func developmentArea(_ career: Career, file: Affiliation, overview: PlayerFileSeasonOverview?) -> some View {
-        let prospect = career.collegeFile(for: athlete.id)
         let filed = overview?.grades ?? []
         let grades = filed.map(\.overall)
         let observer = file.retired ? nil : career.userClub ?? file.club
-        let read = observer.map { career.potentialRead(of: athlete, observer: $0) }
-        let outlook = observer.flatMap { career.developmentOutlook(of: athlete, observer: $0) }
+        let request = DevelopmentRequest(career: career.id, player: athlete.id, observer: observer,
+                                         revision: developmentRevision)
+        let details = loadedDevelopment?.request == request ? loadedDevelopment?.details : nil
+        let prospect = details?.prospect
+        let read = details?.current?.read.potential
         let trend = observer == nil ? nil : RatingTrend(grades: grades)
         Section("Development") {
             if let read {
-                LabeledContent("Potential", value: read.text)
+                SheetFact(label: "Potential", value: read.text)
                     .accessibilityIdentifier("player-potential")
             }
-            if let observer, let read {
-                let now = RatingSpan(career.displayedProGrade(athlete, observer: observer, onMarket: file.club == nil).grade)
-                let room = read.peaked ? "At peak" : now.map { "Up to +\(max(0, read.high - $0.middle))" } ?? read.text
+            if let current = details?.current {
                 let last = grades.count >= 2 ? grades[grades.count - 1] - grades[grades.count - 2] : nil
                 FileTiles(tiles: [
-                    FileTile(label: "Growth pace", value: outlook?.pace.rawValue ?? StatColumn.unrecorded,
+                    FileTile(label: "Growth pace", value: current.read.outlook.pace.rawValue,
                              identifier: "player-development-outlook"),
                     FileTile(label: "Last season", value: last.map { $0 > 0 ? "+\($0)" : String($0) } ?? StatColumn.unrecorded,
                              note: trend?.rawValue ?? "", identifier: "player-trend"),
-                    FileTile(label: "Room to grow", value: room, identifier: "player-room-to-grow"),
-                    FileTile(label: "Mentoring", value: String(career.mentoringRating(of: athlete, observer: observer)),
+                    FileTile(label: "Room to grow", value: current.room, identifier: "player-room-to-grow"),
+                    FileTile(label: "Mentoring", value: String(current.mentoring),
                              identifier: "player-mentoring"),
                 ])
             }
-            if overview == nil { ProgressView("Loading season reviews…") }
+            if details == nil { ProgressView("Loading development…") }
+            else if overview == nil { ProgressView("Loading season reviews…") }
             if let recent = overview?.development, let review = recent.development {
                 NavigationLink("Development · \(String(recent.year))") {
                     List {
                         Section("Season review · \(String(recent.year))") {
                             ForEach(Array(review.summaryRows(for: recent, at: athlete.position, observer: career.userClub).enumerated()), id: \.offset) { _, row in
-                                LabeledContent(row.label, value: row.value)
+                                SheetFact(label: row.label, value: row.value)
                             }
                         }
                         if let call = prospect?.selectionProjection {
                             Section("Draft night · \(String(call.year))") {
-                                LabeledContent(call.role, value: "\(call.low)–\(call.high)")
+                                SheetFact(label: call.role, value: "\(call.low)–\(call.high)")
                                 if let takeaway = call.takeaway { Text(takeaway) }
                             }
                         } else if let filed = prospect?.filedBoardRole {
@@ -1446,9 +1553,17 @@ struct AthleteCard: View {
             if let prospect {
                 NavigationLink("Original scouting file") { CollegeScoutingFile(prospect: prospect, career: career) }
             }
-            if let overview, observer == nil && prospect == nil && overview.development == nil {
+            if let details, let overview, observer == nil && details.prospect == nil && overview.development == nil {
                 Text("No development record on file.").foregroundStyle(.secondary)
             }
+        }
+        .task(id: request) {
+            guard loadedDevelopment?.request != request,
+                  let details = await LeagueHistoryReader.shared.playerDevelopmentDetails(
+                    in: career, athlete: athlete, observer: observer, onMarket: file.club == nil
+                  ), !Task.isCancelled, developmentRevision == request.revision,
+                  athlete.id == request.player else { return }
+            loadedDevelopment = (request, details)
         }
         if !filed.isEmpty {
             Section("Season-end overall") {
@@ -1456,13 +1571,14 @@ struct AthleteCard: View {
                     read.peaked ? nil : min(read.low, read.high)...max(read.low, read.high)
                 })
                 .accessibilityIdentifier("player-overall-history")
+                if let read, !read.peaked {
+                    Text(verbatim: "Shaded band: the scouts' potential range, \(min(read.low, read.high)) to \(max(read.low, read.high)).")
+                        .font(.caption).foregroundStyle(Color.secondary)
+                }
             }
         }
-        if let observer {
-            let drivers = career.developmentDrivers(of: athlete, observer: observer)
-            if !drivers.isEmpty {
-                Section("What is driving it") { ForEach(drivers) { DevelopmentDriverRow(driver: $0) } }
-            }
+        if let drivers = details?.current?.read.drivers, !drivers.isEmpty {
+            Section("What is driving it") { ForEach(drivers) { DevelopmentDriverRow(driver: $0) } }
         }
     }
 
@@ -1473,7 +1589,7 @@ struct AthleteCard: View {
             if signed {
                 ContractTermsRows(career: career, playerID: athlete.id)
             } else {
-                LabeledContent("Contract", value: file.status ?? "Unsigned")
+                SheetFact(label: "Contract", value: file.status ?? "Unsigned")
             }
             PlayerFilePriorities(priorities: career.contractPriorities(of: athlete))
                 .accessibilityIdentifier("player-priorities")
@@ -1497,12 +1613,13 @@ struct AthleteCard: View {
             }
         }
         // A rival's player: whether his club would move him, its price, and the way into a deal for him (#466).
-        if signed, let club = career.userClub, let owner = file.club, owner != club, file.status == nil, career.tradeWindowOpen,
-           let asking = career.tradeAsk(for: athlete.id, from: owner) {
-            let status = career.tradeAvailability(of: athlete.id, from: owner)
+        if let request = tradeRequest(in: career, file: file), loadedTrade?.request == request,
+           let quote = loadedTrade?.quote {
+            let status = quote.status
+            let asking = quote.asking
             Section("Trade") {
-                LabeledContent("Status", value: status.rawValue)
-                LabeledContent("Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
+                SheetFact(label: "Status", value: status.rawValue, tone: .info)
+                SheetFact(label: "Asking price", value: "\(asking.formatted()) · \(career.pickEquivalent(asking))")
             }
         }
     }
@@ -1510,24 +1627,27 @@ struct AthleteCard: View {
     private var staffObservations: some View {
         Section("Staff observations") {
             if athlete.position == .qb {
-                LabeledContent("First-read preference", value: athlete.style.firstReadPreference)
-                LabeledContent("First read covered", value: athlete.style.coveredReadPreference)
-                if let line, line.film != nil, let evidence = line.downfieldThrowEvidence { Text(evidence) }
-                Text(athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
+                SheetFact(label: "First-read preference", value: athlete.style.firstReadPreference)
+                SheetFact(label: "First read covered", value: athlete.style.coveredReadPreference)
+                if let line, line.film != nil, let evidence = line.downfieldThrowEvidence { SheetNote(tag: "On film", tone: .info, text: evidence) }
+                SheetNote(tag: "Tendency", text: athlete.style.risk > 0.6 ? "Will challenge tight coverage." : "Prefers a cleaner throwing window.")
             } else {
                 switch athlete.position {
                 case .rb:
-                    Text(athlete.style.patience > 0.5 ? "Waits for the cutback. Early penetration can catch him before he accelerates." :
-                            "Attacks the first crease and gets downhill quickly.")
+                    SheetNote(tag: "Tendency", text: athlete.style.patience > 0.5
+                              ? "Waits for the cutback. Early penetration can catch him before he accelerates."
+                              : "Attacks the first crease and gets downhill quickly.")
                 case .cb,.lb,.s:
-                    Text(athlete.style.risk > 0.5 ? "Drives on early routes. A double move can get behind him without safety help." :
-                            "Keeps leverage on deeper routes and concedes more space underneath.")
+                    SheetNote(tag: "Tendency", text: athlete.style.risk > 0.5
+                              ? "Drives on early routes. A double move can get behind him without safety help."
+                              : "Keeps leverage on deeper routes and concedes more space underneath.")
                 case .edge,.dt:
-                    Text(athlete.style.vertical > 0.5 ? "Takes an upfield path. Can shorten a long drop and open a lane inside." :
-                            "Keeps his rush tighter to the pocket and protects the inside lane.")
+                    SheetNote(tag: "Tendency", text: athlete.style.vertical > 0.5
+                              ? "Takes an upfield path. Can shorten a long drop and open a lane inside."
+                              : "Keeps his rush tighter to the pocket and protects the inside lane.")
                 default:
                     if let career = store.career {
-                        Text(career.matchupStyleNote(for: athlete, observer: career.userClub ?? career.playerAffiliation(athlete.id).club ?? 0))
+                        SheetNote(tag: "Matchup", text: career.matchupStyleNote(for: athlete, observer: career.userClub ?? career.playerAffiliation(athlete.id).club ?? 0))
                     }
                 }
             }
@@ -1709,21 +1829,52 @@ private struct ReceivingAlignmentRoom: View {
     }
 }
 
+private struct CollegeScoutingReport {
+    let headline: [String]
+    let ratings: [ScoutedRating]
+    let notes: [String]
+    let workload: String?
+}
+
+private extension LeagueHistoryReader {
+    func collegeScoutingReport(in career: Career, prospect: Prospect) -> CollegeScoutingReport? {
+        guard !Task.isCancelled else { return nil }
+        let headline = career.draftReportHeadline(for: prospect)
+        let ratings = career.userClub.map { prospect.originalSkillRatings(observer: $0) } ?? []
+        let notes = ([career.collegeEntry(for: prospect)] + prospect.originalScoutingNotes)
+            .filter { !headline.contains($0) }
+        guard !Task.isCancelled else { return nil }
+        let workload = career.rookieWorkload(for: prospect)
+        return Task.isCancelled ? nil : CollegeScoutingReport(
+            headline: headline, ratings: ratings, notes: notes, workload: workload
+        )
+    }
+}
+
 struct CollegeScoutingFile: View {
+    private struct Request: Equatable {
+        let season: PlayerFileSeasonRequest
+        let prospect: Prospect
+        let observer: Int?
+    }
+
     let prospect: Prospect
     let career: Career
+    @State private var loaded: (request: Request, report: CollegeScoutingReport)?
+
     var body: some View {
+        let request = Request(season: PlayerFileSeasonRequest(career, athlete: prospect.athlete),
+                              prospect: prospect, observer: career.userClub)
         List {
-            let headline = career.draftReportHeadline(for: prospect)
-            ForEach(Array(headline.enumerated()), id: \.offset) { index, line in
-                Text(line).font(index == 1 ? .headline : .subheadline)
-                    .accessibilityIdentifier("draft-overview-\(index)")
-            }
-            if let observer = career.userClub {
-                let observed = prospect.originalSkillRatings(observer: observer)
-                if !observed.isEmpty {
+            if let loaded, loaded.request == request {
+                let report = loaded.report
+                ForEach(Array(report.headline.enumerated()), id: \.offset) { index, line in
+                    Text(line).font(index == 1 ? .headline : .subheadline)
+                        .accessibilityIdentifier("draft-overview-\(index)")
+                }
+                if !report.ratings.isEmpty {
                     DisclosureGroup("Individual ratings") {
-                        ForEach(observed) { rating in
+                        ForEach(report.ratings) { rating in
                             if let estimate = rating.originalEstimate {
                                 LabeledContent(rating.label, value: estimate)
                                 Text(rating.evidence).font(.caption).foregroundStyle(.secondary)
@@ -1731,13 +1882,21 @@ struct CollegeScoutingFile: View {
                         }
                     }
                 }
+                DisclosureGroup("Scouting evidence") {
+                    ForEach(Array(report.notes.enumerated()), id: \.offset) { _, note in Text(note) }
+                    if let workload = report.workload { Text(workload) }
+                }
+            } else {
+                ProgressView("Loading scouting file…")
             }
-            DisclosureGroup("Scouting evidence") {
-                let notes = [career.collegeEntry(for: prospect)] + prospect.originalScoutingNotes
-                ForEach(Array(notes.filter { !headline.contains($0) }.enumerated()), id: \.offset) { _, note in Text(note) }
-                if let workload = career.rookieWorkload(for: prospect) { Text(workload) }
-            }
-        }.navigationTitle("Original scouting file").playerFiles()
+        }
+        .task(id: request) {
+            guard loaded?.request != request,
+                  let report = await LeagueHistoryReader.shared.collegeScoutingReport(in: career, prospect: prospect),
+                  !Task.isCancelled else { return }
+            loaded = (request, report)
+        }
+        .navigationTitle("Original scouting file").playerFiles()
     }
 }
 
@@ -1747,4 +1906,26 @@ struct SeasonScheduleRoom: View {
     @State private var myClub = false
 
     var body: some View { ScheduleDesk(career: career) }
+}
+
+private struct PlayerFileTradeRequest: Equatable {
+    let career: UUID
+    let player, owner: Int
+    let revision: UUID
+}
+
+private struct PlayerTradeQuote {
+    let asking: Int
+    let equivalent: String
+    let status: TradeAvailability
+
+}
+
+private extension LeagueHistoryReader {
+    func playerTradeQuote(in career: Career, player: Int, owner: Int) -> PlayerTradeQuote? {
+        guard !Task.isCancelled, let asking = career.tradeAsk(for: player, from: owner) else { return nil }
+        let equivalent = career.pickEquivalent(asking)
+        let status = career.tradeAvailability(of: player, from: owner)
+        return Task.isCancelled ? nil : PlayerTradeQuote(asking: asking, equivalent: equivalent, status: status)
+    }
 }

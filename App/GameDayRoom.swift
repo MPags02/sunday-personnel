@@ -80,8 +80,7 @@ struct GameDayRoom: View {
                 PlayerGameRoom(sheet: sheet, career: career, playerID: id, showsResult: true)
             }
         }
-        // The Game day tab is titled as its tab; a game opened from the archive is that game's film (#521).
-        .navigationTitle(showsArchive ? "Game day" : "Game film").playerFiles()
+        .navigationTitle("Game film").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsArchive {
@@ -270,14 +269,14 @@ private struct ScoringPlayRoom: View {
             Section {
                 ScoringRow(sheet: sheet, career: career, row: row, deciding: deciding)
                 if row.headline(decision: deciding, name: sheet.names) != description {
-                    LabeledContent("Score", value: description)
+                    SheetNote(tag: "Score", tone: .good, text: description)
                 }
-                LabeledContent("Change", value: "\(row.change(home: sheet.homeID)) · \(row.scoreChange(home: sheet.homeID))")
-                    .monospacedDigit()
+                SheetFact(label: "Change", value: "\(row.change(home: sheet.homeID)) · \(row.scoreChange(home: sheet.homeID))",
+                          strong: true)
                 if let conversion = row.conversionDetail(name: sheet.names, clubName: { career.clubs[$0].name }) {
-                    LabeledContent("Try", value: conversion)
+                    SheetFact(label: "Try", value: conversion)
                 }
-                if let drive = row.drive { LabeledContent("Drive", value: drive.label) }
+                if let drive = row.drive { SheetFact(label: "Drive", value: drive.label) }
             }
             if let clip = sheet.clips.first(where: { $0.id == row.id }) {
                 Section("Film") {
@@ -414,7 +413,7 @@ struct GameStatFilmRoom: View {
                 }
             }
         }
-        .navigationTitle(stat.title).playerFiles()
+        .navigationTitle("Game film").playerFiles()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -466,11 +465,9 @@ private struct BoxRows: View {
     let career: Career
     @Binding var away: Bool
     let open: (Int) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let players = away ? sheet.away : sheet.home
-        let showsTable = typeSize < .xxLarge
         Section {
             Picker("Club", selection: $away) {
                 Text(verbatim: career.clubs[sheet.awayID].name).tag(true)
@@ -483,12 +480,32 @@ private struct BoxRows: View {
                 ContentUnavailableView("Box score unavailable", systemImage: "list.bullet")
             }
         }
+        BoxPlayerTables(players: players, career: career, open: open)
+    }
+}
+
+/// A club's players as the box score's figure tables, with the chip key under them. The live broadcast and the
+/// finished game both show these, so the box score looks the same before and after the final whistle (#529).
+struct BoxPlayerTables: View {
+    let players: [GameSheet.Player]
+    let career: Career
+    let open: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private func person(_ player: GameSheet.Player) -> BroadcastPerson {
+        BroadcastPerson(id: player.id, career: career.id, name: player.name, position: player.position?.rawValue,
+                        affiliation: career.clubs.indices.contains(player.club) ? career.clubs[player.club].name : "Free agent",
+                        away: player.away, range: player.range, line: player.line.broadcastLine)
+    }
+
+    var body: some View {
+        let showsTable = typeSize < .xxLarge
         ForEach(BoxTable.tables(for: players)) { table in
             Section {
                 LineTableHeader(title: table.title, columns: table.columns, showsTable: showsTable)
                 ForEach(table.rows) { player in
                     Button { open(player.id) } label: {
-                        BoxPlayerRow(player: player, person: sheet.person(player.id, in: career),
+                        BoxPlayerRow(player: player, person: person(player),
                                      columns: table.columns, showsTable: showsTable)
                     }
                     .buttonStyle(.plain)

@@ -23,18 +23,19 @@ struct DraftClockMarket {
     let prices: [Int: Double]
     let unit: Double
     var rooms: [Int: [Int: Double]] = [:]
-    private var veteransByClub: [Int: [Position: Int]] = [:]
+    private(set) var veteransByClub: [Int: [Position: Int]]
 
-    init(game: Career) {
+    init(game: Career, veteransByClub: [Int: [Position: Int]] = [:]) {
+        self.veteransByClub = veteransByClub
         prices = Dictionary((game.pickRights ?? []).map { ($0.id, game.livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
         let capScale = Double(game.market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         unit = 29_000 * capScale
     }
 
     /// The veteran pool and contract terms stay fixed on the clock. Revisit the club's fits after it adds a rookie.
-    mutating func veteranAlternatives(for club: GameClub, game: Career) -> [Position: Int] {
+    mutating func veteranAlternatives(for club: GameClub, game: Career, incumbents: [Position: Int]) -> [Position: Int] {
         if let cached = veteransByClub[club.id] { return cached }
-        let alternatives = game.affordableDraftAlternatives(for: club)
+        let alternatives = game.affordableDraftAlternatives(for: club, incumbents: incumbents)
         veteransByClub[club.id] = alternatives
         return alternatives
     }
@@ -51,17 +52,22 @@ struct DraftClockMarket {
         let scout = game.staffMember(.scouting, club: owner)
         let depth = Dictionary(grouping: club.includingInjuredReserve(game.market?.reserves) { game.staffGrade(of: $0, for: owner) }.players,
                                by: \.position)
-        let veteran = veteranAlternatives(for: club, game: game)
         let quarterbacks = game.draftQuarterbackRoom(on: depth[.qb] ?? [], for: club, selected: draft.selected, scout: scout)
         let floor = game.draftJobFloors(for: club, depth: depth, quarterbacks: quarterbacks)
+        let seated = game.draftRooms(depth, for: owner)
+        let taken = draft.classCount(for: owner)
         var scores: [Int: Double] = [:]
+        let veteran = veteranAlternatives(for: club, game: game, incumbents: floor)
         for prospect in draft.board where prospect.teamID == nil {
             let position = prospect.athlete.position
+            let seats = position.startingJobs(in: club.plan)
             let report = prospect.rivalDraftEstimate(for: PlayerRole.preferred(at: position, in: club.plan), club: owner, scout: scout)
-            let job = DraftCapital.competition(grade: report.midpoint, at: position, seats: position.startingJobs(in: club.plan),
+            let job = DraftCapital.competition(grade: report.midpoint, at: position, seats: seats,
                                                incumbent: floor[position] ?? 43, veteran: veteran[position])
             let reserve = position == .qb ? DraftCapital.quarterbackReserveCompetition(report, rankedRoom: quarterbacks) : 0
-            scores[prospect.id] = DraftCapital.talent(report.midpoint, at: position) + job - reserve
+            let crowding = DraftCapital.crowding(grade: report.midpoint, room: seated[position] ?? [], at: position, seats: seats)
+                + DraftCapital.classCrowding(taken: taken[position] ?? 0, at: position)
+            scores[prospect.id] = DraftCapital.talent(report.midpoint, at: position) + job - reserve - crowding
         }
         rooms[owner] = scores
         return scores
@@ -190,6 +196,28 @@ struct DraftClockMarket {
         return packages.sorted {
             if $0.ids.count != $1.ids.count { return $0.ids.count < $1.ids.count }
             return $0.cost == $1.cost ? $0.ids.lexicographicallyPrecedes($1.ids) : $0.cost < $1.cost
+        }
+    }
+}
+
+/// Reuses the veteran alternatives between saved steps of one visible draft.
+final class DraftPickSession: @unchecked Sendable {
+    private let lock = NSLock()
+    private var previous: (career: Career, veterans: [Int: [Position: Int]])?
+
+    func advance(_ career: inout Career) throws {
+        try lock.withLock {
+            // A failed save, a different career or another edit starts the next step with fresh quotes.
+            var veterans: [Int: [Position: Int]] = [:]
+            if let previous, previous.career.id == career.id,
+               previous.career.draft?.cursor == career.draft?.cursor, previous.career == career {
+                veterans = previous.veterans
+            }
+            previous = nil
+            try career.advanceDraftOnePick(reusing: &veterans)
+            if career.market?.phase == .draft {
+                previous = (career, veterans)
+            }
         }
     }
 }

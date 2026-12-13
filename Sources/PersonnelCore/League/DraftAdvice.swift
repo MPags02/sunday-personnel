@@ -10,26 +10,13 @@ public struct DraftAdvice: Identifiable, Equatable {
     public let reason: String
 }
 
-extension DraftCapital {
-    /// What a selection costs when the position room has no seat for him. A prospect who would not make the room
-    /// costs the most; one who would only edge out the last reserve of a full room costs a little; a reserve for a
-    /// room short of its working depth is worth extra.
-    static func crowding(grade: Int, room: [Int], at position: Position, seats: Int) -> Double {
-        let capacity = position.rosterSize
-        let ahead = room.filter { $0 >= grade }.count
-        if ahead >= capacity { return min(16, 8 + Double(room[capacity - 1] - grade)) }
-        guard ahead >= seats else { return 0 }
-        if room.count >= capacity { return max(0, 5 - Double(grade - room[capacity - 1]) * 0.5) }
-        return room.count < position.minimumRosterDepth ? -3 : 0
-    }
-}
-
 public extension Career {
     /// The GM staff's recommendation for his next selection, best first (#498).
     ///
     /// It weighs what every club's draft room weighs: what the position is worth, the starter the prospect would
     /// have to beat, the veteran or later prospect who could do the same job, and his scouted room to grow. It also
-    /// counts the seats in the position room, so a club does not spend picks on a second punter or a fifth back.
+    /// counts the seats in the position room and the players already taken there in this draft, as every club's room does,
+    /// so a club does not spend picks on a second punter or a fifth back.
     /// The GM's own roster is judged by true ratings; prospects only by his staff's scouting read. It takes no
     /// random draw and changes nothing.
     func staffDraftAdvice(for club: Int) -> [DraftAdvice] {
@@ -38,7 +25,8 @@ public extension Career {
         let plan = team.plan
         let depth = Dictionary(grouping: team.includingInjuredReserve(market?.reserves) { staffGrade(of: $0, for: club) }.players,
                                by: \.position)
-        let rooms = depth.mapValues { players in players.map { staffGrade(of: $0, for: club) }.sorted(by: >) }
+        let rooms = draftRooms(depth, for: club)
+        let taken = board.classCount(for: club)
         let veteran = affordableDraftAlternatives(for: team)
         let quarterbacks = draftIncumbentGrades((depth[.qb] ?? []).filter {
             (market?.contracts[$0.id]?.years ?? 0) + (market?.extensions[$0.id]?.years ?? 0) > 0
@@ -82,6 +70,7 @@ public extension Career {
             let projected = estimated + Int((Double(upside.midpoint - estimated) * DraftCapital.upsideWeight).rounded())
             let room = rooms[position] ?? []
             let crowding = DraftCapital.crowding(grade: estimated, room: room, at: position, seats: seats)
+                + DraftCapital.classCrowding(taken: taken[position] ?? 0, at: position)
             let score = DraftCapital.talent(projected, at: position) + roleValue - reserve
                 + DraftCapital.scarcity(grade: estimated, alternative: alternative) - crowding
 

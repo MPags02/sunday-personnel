@@ -155,12 +155,12 @@ struct SeasonRecapRoom: View {
                                 AlmanacPlayerRow(game: game, player: move.player, club: club, name: move.name,
                                                  detail: "\(move.position.rawValue) · Age \(move.age)") {
                                     Text(verbatim: String(move.before)).font(.subheadline).monospacedDigit()
-                                        .foregroundStyle(Color.secondary).scaledColumn(28, .trailing)
+                                        .foregroundStyle(Color.secondary).frame(width: 28, alignment: .trailing)
                                     RatingChip(range: String(move.after))
                                     Text(verbatim: (move.change > 0 ? "+" : "") + String(move.change))
                                         .font(.subheadline.weight(.bold)).monospacedDigit()
                                         .foregroundStyle(move.change > 0 ? Color("PitchAccent") : Palette.alert)
-                                        .scaledColumn(34, .trailing)
+                                        .frame(width: 34, alignment: .trailing)
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(move.name), \(move.position.rawValue), overall \(move.before) to \(move.after)"))
@@ -171,8 +171,8 @@ struct SeasonRecapRoom: View {
                             Text("Biggest movers")
                             Spacer()
                             AlmanacLabel(text: "Was")
-                            AlmanacLabel(text: "Now").scaledColumn(40)
-                            AlmanacLabel(text: "Chg").scaledColumn(34, .trailing)
+                            AlmanacLabel(text: "Now").frame(width: 40)
+                            AlmanacLabel(text: "Chg").frame(width: 34, alignment: .trailing)
                         }
                     }
                 }
@@ -197,7 +197,7 @@ struct SeasonRecapRoom: View {
                             Spacer(minLength: 4)
                             Text(verbatim: row.label).monospacedDigit().foregroundStyle(Color.secondary)
                             Text(verbatim: String(row.pointsFor - row.pointsAgainst)).font(.caption).monospacedDigit()
-                                .foregroundStyle(Color.secondary).scaledColumn(40, .trailing)
+                                .foregroundStyle(Color.secondary).frame(width: 40, alignment: .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(game.clubs[row.id].name), \(row.label)"))
@@ -293,14 +293,14 @@ private struct ClubSeasonCard: View {
             let other = hosting ? match.awayPoints : match.homePoints
             HStack(spacing: 8) {
                 Text(verbatim: Career.weekName(match.week)).font(.caption).foregroundStyle(Color.secondary)
-                    .scaledColumn(96, .leading).lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(width: 96, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
                 Text(verbatim: "\(hosting ? "vs." : "at") \(almanacShortClub(game, hosting ? match.away : match.home))")
                     .font(.subheadline).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(verbatim: own > other ? "W" : (own < other ? "L" : "T")).font(.subheadline.weight(.bold))
                     .foregroundStyle(own > other ? Color("PitchAccent") : Palette.alert)
                 Text(verbatim: "\(own)–\(other)").font(.subheadline.weight(.semibold)).monospacedDigit()
-                    .scaledColumn(52, .trailing)
+                    .frame(width: 52, alignment: .trailing)
             }
             .accessibilityElement(children: .combine)
         }
@@ -339,7 +339,7 @@ private struct AlmanacHistoryTab: View {
 
     var body: some View {
         let seasons = Array(game.history.reversed())
-        let finals = Dictionary(uniqueKeysWithValues: seasons.map { ($0.year, Self.finalScore(game, $0)) })
+        let finals = seasons.isEmpty ? [:] : game.recordedChampionships()
         let mvps = Dictionary((game.honors ?? []).map { ($0.year, $0.mvpName) }, uniquingKeysWith: { first, _ in first })
         List {
             Section {
@@ -350,7 +350,7 @@ private struct AlmanacHistoryTab: View {
                     } label: {
                         HStack(spacing: 8) {
                             Text(verbatim: String(season.year)).font(.subheadline.weight(.bold)).monospacedDigit()
-                                .scaledColumn(42, .leading)
+                                .frame(width: 42, alignment: .leading)
                             ClubCrest(club: season.champion).frame(width: 26, height: 26)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: game.clubs[season.champion].name)
@@ -362,8 +362,9 @@ private struct AlmanacHistoryTab: View {
                                     .font(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.8)
                             }
                             Spacer(minLength: 4)
-                            if let score = finals[season.year] ?? nil {
-                                Text(verbatim: score).font(.subheadline.weight(.semibold)).monospacedDigit()
+                            if let final = finals[season.year]?.result {
+                                Text(verbatim: Self.finalScore(final, champion: season.champion))
+                                    .font(.subheadline.weight(.semibold)).monospacedDigit()
                                     .foregroundStyle(Color.primary)
                             }
                         }
@@ -385,7 +386,7 @@ private struct AlmanacHistoryTab: View {
                             Spacer(minLength: 4)
                             AlmanacBar(fraction: Double(count) / Double(most), tint: Palette.goldInk).frame(width: 90)
                             Text(verbatim: String(count)).font(.system(.subheadline, design: .serif).bold()).monospacedDigit()
-                                .scaledColumn(22, .trailing)
+                                .frame(width: 22, alignment: .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(game.clubs[club].name), \(count) \(count == 1 ? "title" : "titles")"))
@@ -427,10 +428,9 @@ private struct AlmanacHistoryTab: View {
         }
     }
 
-    private static func finalScore(_ game: Career, _ season: SeasonFinish) -> String? {
-        guard let decider = game.recordedPlayoffGames(in: season.year).first(where: { $0.result.week == 22 })?.result else { return nil }
-        let won = decider.home == season.champion ? decider.homePoints : decider.awayPoints
-        let lost = decider.home == season.champion ? decider.awayPoints : decider.homePoints
+    private static func finalScore(_ decider: any GameBookFixture, champion: Int) -> String {
+        let won = decider.home == champion ? decider.homePoints : decider.awayPoints
+        let lost = decider.home == champion ? decider.awayPoints : decider.homePoints
         return "\(won)–\(lost)"
     }
 }

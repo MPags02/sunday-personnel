@@ -140,21 +140,26 @@ struct WirePeople {
 extension LeagueHistoryReader {
     func wirePeople(in game: Career, players: [Int]) -> WirePeople {
         guard !Task.isCancelled, !players.isEmpty else { return .none }
-        let active = game.currentPersonnel()
-        var retired: [Int: Athlete] = [:]
-        for retiree in game.retirees ?? [] { retired[retiree.id] = retiree.athlete }
-        var names: [Int: WireName] = [:]
-        for id in Set(players) {
-            if let athlete = active[id]?.player ?? retired[id] {
-                names[id] = WireName(name: athlete.name, position: athlete.position)
-            } else {
+        let ids = Set(players)
+        let active = game.currentPersonnel(for: ids)
+        let others = ids.subtracting(active.keys)
+        var names = active.mapValues { entry in
+            WireName(name: entry.player.name, position: entry.player.position)
+        }
+        if !others.isEmpty {
+            for retiree in game.retirees ?? [] where others.contains(retiree.id) {
+                names[retiree.id] = WireName(name: retiree.athlete.name, position: retiree.athlete.position)
+            }
+            for id in others where names[id] == nil {
+                guard !Task.isCancelled else { return .none }
                 let rows = game.priorSeasons(id)
                 if let name = rows.last(where: { $0.name != nil })?.name {
                     names[id] = WireName(name: name, position: rows.last(where: { $0.position != nil })?.position)
                 }
             }
         }
-        return WirePeople(known: almanacPeople(in: game, players: players), names: names)
+        let known = almanacPeople(in: game, active: active)
+        return Task.isCancelled ? .none : WirePeople(known: known, names: names)
     }
 }
 
@@ -400,15 +405,55 @@ private func wireTint(_ kind: WireMoveKind) -> Color {
     }
 }
 
+private struct WireMoveReference: Identifiable {
+    let id: Int
+    let offset: Int
+}
+
+private struct WireMoveScope {
+    let total: Int
+    let counts: [WireMoveKind: Int]
+    let all: [WireGroup<WireMoveReference>]
+    let byKind: [WireMoveKind: [WireGroup<WireMoveReference>]]
+
+    init(references: [WireMoveReference], rows: [WireMove], periods: [String]) {
+        let kinds = Dictionary(grouping: references) { rows[$0.offset].kind }
+        func period(_ row: WireMoveReference) -> String { periods[row.offset] }
+        total = references.count
+        counts = kinds.mapValues(\.count)
+        all = wireGroups(references, by: period)
+        byKind = kinds.mapValues { wireGroups($0, by: period) }
+    }
+
+    func groups(for kind: WireMoveKind?) -> [WireGroup<WireMoveReference>] {
+        if let kind { return byKind[kind] ?? [] }
+        return all
+    }
+}
+
+private struct WireMoveTable {
+    let rows: [WireMove]
+    let people: WirePeople
+    let league: WireMoveScope
+    let userClub: WireMoveScope?
+}
+
 extension LeagueHistoryReader {
-    fileprivate func wireMoves(in game: Career, year: Int) -> (rows: [WireMove], people: WirePeople)? {
+    fileprivate func wireMoves(in game: Career, year: Int) -> WireMoveTable? {
         guard let rows = try? game.wireMoves(in: year, checkingCancellation: Task.checkCancellation), !Task.isCancelled else {
             return nil
         }
         let players = rows.compactMap(\.player) + rows.flatMap { $0.sides.flatMap { $0.pieces.compactMap(\.player) } }
         // Names come with the rows; only the overalls and current clubs are read here.
         let people = WirePeople(known: almanacPeople(in: game, players: players), names: [:])
-        return Task.isCancelled ? nil : (rows, people)
+        guard !Task.isCancelled else { return nil }
+        let references = rows.enumerated().map { WireMoveReference(id: $0.element.id, offset: $0.offset) }
+        let periods = rows.map(\.period)
+        let league = WireMoveScope(references: references, rows: rows, periods: periods)
+        let userClub = game.userClub.map { club in
+            WireMoveScope(references: references.filter { rows[$0.offset].involves(club) }, rows: rows, periods: periods)
+        }
+        return Task.isCancelled ? nil : WireMoveTable(rows: rows, people: people, league: league, userClub: userClub)
     }
 }
 
@@ -429,19 +474,16 @@ private struct WireMovesTab: View {
     @State private var mine = false
     @State private var kind: WireMoveKind?
     @State private var open: Set<Int> = []
-    @State private var loaded: (request: Request, rows: [WireMove], people: WirePeople)?
+    @State private var loaded: (request: Request, table: WireMoveTable)?
 
     var body: some View {
         let years = (career.market?.transactionYears ?? []).sorted()
         if let shown = year.flatMap({ years.contains($0) ? $0 : nil }) ?? years.last {
             let request = Request(career: career.id, year: shown, count: career.market?.transactionCount(in: shown) ?? 0,
                                   week: career.week, phase: career.market?.phase)
-            let current = loaded.flatMap { $0.request == request ? $0 : nil }
-            let scoped = (current?.rows ?? []).filter { move in
-                guard mine, let club = career.userClub else { return true }
-                return move.involves(club)
-            }
-            let rows = scoped.filter { kind == nil || $0.kind == kind }
+            let current = loaded.flatMap { $0.request == request ? $0.table : nil }
+            let scoped = current.map { mine ? ($0.userClub ?? $0.league) : $0.league }
+            let groups = scoped?.groups(for: kind) ?? []
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
                     step("chevron.left", to: years.last { $0 < shown }, label: "Previous year", id: "wire-year-previous")
@@ -457,9 +499,13 @@ private struct WireMovesTab: View {
                 .padding(.horizontal, 12)
                 tiles(scoped)
                 List {
-                    ForEach(wireGroups(rows, by: { $0.period })) { group in
-                        Section(group.heading) {
-                            ForEach(group.rows) { move in entry(move, people: current?.people ?? .none) }
+                    if let current {
+                        ForEach(groups) { group in
+                            Section(group.heading) {
+                                ForEach(group.rows) { row in
+                                    entry(current.rows[row.offset], people: current.people)
+                                }
+                            }
                         }
                     }
                 }
@@ -467,7 +513,7 @@ private struct WireMovesTab: View {
                 .overlay {
                     if current == nil {
                         ProgressView("Loading transactions…")
-                    } else if rows.isEmpty {
+                    } else if groups.isEmpty {
                         ContentUnavailableView("No moves to show", systemImage: "arrow.left.arrow.right")
                     }
                 }
@@ -476,7 +522,7 @@ private struct WireMovesTab: View {
                 guard loaded?.request != request,
                       let read = await LeagueHistoryReader.shared.wireMoves(in: career, year: shown), !Task.isCancelled else { return }
                 open = []
-                loaded = (request, read.rows, read.people)
+                loaded = (request, read)
             }
         } else {
             ContentUnavailableView("No transactions on file yet", systemImage: "arrow.left.arrow.right")
@@ -499,13 +545,12 @@ private struct WireMovesTab: View {
     }
 
     /// One count per kind of move this year; tapping a count shows only those rows.
-    private func tiles(_ scoped: [WireMove]) -> some View {
-        var counts: [WireMoveKind: Int] = [:]
-        for move in scoped { counts[move.kind, default: 0] += 1 }
+    private func tiles(_ scoped: WireMoveScope?) -> some View {
+        let counts = scoped?.counts ?? [:]
         let kinds = WireMoveKind.allCases.filter { (counts[$0] ?? 0) > 0 }
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                tile(nil, title: "All", count: scoped.count)
+                tile(nil, title: "All", count: scoped?.total ?? 0)
                 ForEach(kinds) { tile($0, title: $0.rawValue, count: counts[$0] ?? 0) }
             }
             .padding(.horizontal, 16).padding(.bottom, 8)
@@ -718,6 +763,54 @@ extension LeagueHistoryReader {
         }
         return WireRetiredData(lines: lines, athletes: athletes, clubs: clubs)
     }
+
+    fileprivate func retiredRows(in directory: WireRetiredData, matching request: WireRetiredSearch) -> [RetiredCareerLine]? {
+        var rows: [RetiredCareerLine] = []
+        for line in directory.lines {
+            guard !Task.isCancelled else { return nil }
+            if request.ownClub, line.club != request.userClub { continue }
+            if request.hallOnly, line.hallOfFame == nil { continue }
+            if !request.terms.isEmpty {
+                let club = directory.clubs[line.player] ?? ""
+                let year = String(line.year)
+                guard request.terms.allSatisfy({ term in
+                    line.name.localizedStandardContains(term) || line.position.rawValue.localizedStandardContains(term)
+                        || club.localizedStandardContains(term) || year.localizedStandardContains(term)
+                }) else { continue }
+            }
+            rows.append(line)
+        }
+        guard !Task.isCancelled else { return nil }
+        guard request.sort != .year else { return rows }
+        // The archive arrives newest first. Ties keep their original order.
+        let ranked = rows.enumerated().map { (offset: $0.offset, value: request.sort.value($0.element), line: $0.element) }
+        let sorted = ranked.sorted { a, b in a.value != b.value ? a.value > b.value : a.offset < b.offset }
+        return Task.isCancelled ? nil : sorted.map(\.line)
+    }
+}
+
+private struct WireRetiredRead: Equatable {
+    let career: UUID
+    let year, completedSeasons, retirements, hallVotes: Int
+
+    init(_ game: Career) {
+        career = game.id
+        year = game.year
+        completedSeasons = game.history.count
+        retirements = game.retirees?.count ?? 0
+        hallVotes = game.hallOfFame?.count ?? 0
+    }
+}
+
+private struct WireRetiredSearch: Equatable {
+    let directory: WireRetiredRead
+    let terms: [String]
+    let ownClub: Bool
+    let userClub: Int?
+    let hallOnly: Bool
+    let sort: WireRetiredSort
+
+    var isUnfiltered: Bool { terms.isEmpty && !ownClub && !hallOnly && sort == .year }
 }
 
 private struct WireRetiredTab: View {
@@ -726,34 +819,24 @@ private struct WireRetiredTab: View {
     @State private var ownClub = false
     @State private var hallOnly = false
     @State private var sort = WireRetiredSort.year
-    @State private var loaded: (count: Int, data: WireRetiredData)?
+    @State private var loaded: (request: WireRetiredRead, data: WireRetiredData)?
+    @State private var matches: (request: WireRetiredSearch, rows: [RetiredCareerLine])?
 
     var body: some View {
-        let count = career.retirees?.count ?? 0
-        let data = loaded.flatMap { $0.count == count ? $0.data : nil }
-        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        let rows = (data?.lines ?? []).filter { line in
-            if ownClub, line.club != career.userClub { return false }
-            if hallOnly, line.hallOfFame == nil { return false }
-            let club = data?.clubs[line.player] ?? ""
-            return terms.allSatisfy { term in
-                line.name.localizedStandardContains(term) || line.position.rawValue.localizedStandardContains(term)
-                    || club.localizedStandardContains(term) || String(line.year).localizedStandardContains(term)
-            }
-        }
-        // The file arrives newest first, so a tie keeps that order.
-        let ordered = sort == .year ? rows : rows.enumerated().sorted { a, b in
-            let x = sort.value(a.element), y = sort.value(b.element)
-            return x != y ? x > y : a.offset < b.offset
-        }.map(\.element)
+        let read = WireRetiredRead(career)
+        let data = loaded.flatMap { $0.request == read ? $0.data : nil }
+        let search = WireRetiredSearch(directory: read, terms: query.split(whereSeparator: \.isWhitespace).map(String.init),
+                                       ownClub: ownClub, userClub: career.userClub, hallOnly: hallOnly, sort: sort)
+        let request = data != nil && !search.isUnfiltered ? search : nil
+        let ordered = search.isUnfiltered ? data?.lines : matches.flatMap { $0.request == search ? $0.rows : nil }
         List {
             Section {
                 if career.userClub != nil { Toggle("My club only", isOn: $ownClub) }
                 Toggle("Hall of Fame only", isOn: $hallOnly)
             }
             Section {
-                if data != nil, ordered.isEmpty {
-                    if !terms.isEmpty { ContentUnavailableView.search(text: query) }
+                if let ordered, ordered.isEmpty {
+                    if !search.terms.isEmpty { ContentUnavailableView.search(text: query) }
                     else if ownClub || hallOnly {
                         ContentUnavailableView("No retired players match", systemImage: "person.slash",
                                                description: Text("Turn off a filter above to see the whole league."))
@@ -762,10 +845,12 @@ private struct WireRetiredTab: View {
                                                description: Text("Players who retire after each season are listed here."))
                     }
                 }
-                ForEach(ordered) { line in row(line, data: data) }
+                ForEach(ordered ?? []) { line in row(line, data: data) }
             } header: {
                 HStack(spacing: 0) {
-                    AlmanacLabel(text: "\(ordered.count) \(ordered.count == 1 ? "player" : "players")")
+                    if let ordered {
+                        AlmanacLabel(text: "\(ordered.count) \(ordered.count == 1 ? "player" : "players")")
+                    }
                     Spacer(minLength: 4)
                     ForEach(WireRetiredSort.allCases, id: \.self) { column in
                         Button {
@@ -786,12 +871,24 @@ private struct WireRetiredTab: View {
         }
         .listStyle(.insetGrouped)
         .overlay {
-            if data == nil { ProgressView("Loading retired players…") }
+            if ordered == nil {
+                ProgressView(data == nil ? "Loading retired players…" : "Searching retired players…")
+            }
         }
-        .task(id: count) {
-            guard loaded?.count != count, let data = await LeagueHistoryReader.shared.retiredCareers(in: career),
+        .task(id: read) {
+            guard loaded?.request != read, let data = await LeagueHistoryReader.shared.retiredCareers(in: career),
                   !Task.isCancelled else { return }
-            loaded = (count, data)
+            loaded = (read, data)
+        }
+        .task(id: request) {
+            guard let request, let data else {
+                if !Task.isCancelled { matches = nil }
+                return
+            }
+            guard matches?.request != request,
+                  let rows = await LeagueHistoryReader.shared.retiredRows(in: data, matching: request),
+                  !Task.isCancelled else { return }
+            matches = (request, rows)
         }
         .searchable(text: $query, prompt: "Player, position, last club or year")
     }
@@ -948,10 +1045,10 @@ private struct WireGMTab: View {
                 }
             } header: {
                 HStack(spacing: 6) {
-                    AlmanacLabel(text: "Year").scaledColumn(44, .leading)
-                    AlmanacLabel(text: "W-L").scaledColumn(54, .leading)
-                    AlmanacLabel(text: "Div").scaledColumn(34, .leading)
-                    AlmanacLabel(text: "Seed").scaledColumn(30, .leading)
+                    AlmanacLabel(text: "Year").frame(width: 44, alignment: .leading)
+                    AlmanacLabel(text: "W-L").frame(width: 54, alignment: .leading)
+                    AlmanacLabel(text: "Div").frame(width: 34, alignment: .leading)
+                    AlmanacLabel(text: "Seed").frame(width: 30, alignment: .leading)
                     AlmanacLabel(text: "Finish")
                     Spacer(minLength: 0)
                 }
@@ -963,8 +1060,8 @@ private struct WireGMTab: View {
                 ForEach(history.log) { event in
                     HStack(spacing: 8) {
                         Text(verbatim: String(event.year)).font(.subheadline.weight(.bold)).monospacedDigit()
-                            .scaledColumn(44, .leading)
-                        WireTag(text: event.kind.rawValue, tint: tint(event.kind)).scaledColumn(84, .leading)
+                            .frame(width: 44, alignment: .leading)
+                        WireTag(text: event.kind.rawValue, tint: tint(event.kind)).frame(width: 84, alignment: .leading)
                         ClubCrest(club: event.club).frame(width: 22, height: 22)
                         Text(verbatim: almanacShortClub(career, event.club)).font(.subheadline).lineLimit(1).minimumScaleFactor(0.75)
                         Spacer(minLength: 4)
@@ -994,11 +1091,11 @@ private struct WireGMTab: View {
     private func seasonRow(year: Int, record: String, division: Int?, seed: Int?, result: String, gold: Bool,
                            quiet: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(verbatim: String(year)).fontWeight(.bold).monospacedDigit().scaledColumn(44, .leading)
-            Text(verbatim: record).monospacedDigit().scaledColumn(54, .leading)
-            Text(verbatim: division.map(almanacOrdinal) ?? "–").foregroundStyle(Color.secondary).scaledColumn(34, .leading)
+            Text(verbatim: String(year)).fontWeight(.bold).monospacedDigit().frame(width: 44, alignment: .leading)
+            Text(verbatim: record).monospacedDigit().frame(width: 54, alignment: .leading)
+            Text(verbatim: division.map(almanacOrdinal) ?? "–").foregroundStyle(Color.secondary).frame(width: 34, alignment: .leading)
             Text(verbatim: seed.map(String.init) ?? "–").monospacedDigit().foregroundStyle(Color.secondary)
-                .scaledColumn(30, .leading)
+                .frame(width: 30, alignment: .leading)
             Text(verbatim: result).foregroundStyle(gold ? Palette.goldInk : (quiet ? Color.secondary : Color.primary))
                 .lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1069,7 +1166,7 @@ private struct WireCoachesTab: View {
                                     .lineLimit(1).minimumScaleFactor(0.75)
                             }
                             Spacer(minLength: 4)
-                            WireCrest(club: career.clubs.indices.contains(move.club) ? move.club : nil).scaledColumn(40)
+                            WireCrest(club: career.clubs.indices.contains(move.club) ? move.club : nil).frame(width: 40)
                             Group {
                                 if let source = move.previousClub, source != move.club, career.clubs.indices.contains(source) {
                                     WireCrest(club: source)
@@ -1078,10 +1175,10 @@ private struct WireCoachesTab: View {
                                         .font(.caption2.weight(.bold)).foregroundStyle(Color.secondary)
                                 }
                             }
-                            .scaledColumn(44)
+                            .frame(width: 44)
                             Text(verbatim: move.mentor ?? "–").font(.caption).foregroundStyle(move.mentor == nil ? Color.secondary : Color.primary)
                                 .lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.trailing)
-                                .scaledColumn(92, .trailing)
+                                .frame(width: 92, alignment: .trailing)
                         }
                         .frame(minHeight: 44)
                         .accessibilityElement(children: .ignore)
@@ -1091,9 +1188,9 @@ private struct WireCoachesTab: View {
                     HStack(spacing: 6) {
                         AlmanacLabel(text: group.heading).padding(.leading, 35)
                         Spacer(minLength: 4)
-                        AlmanacLabel(text: "Club").scaledColumn(40)
-                        AlmanacLabel(text: "From").scaledColumn(44)
-                        AlmanacLabel(text: "Came up under").scaledColumn(92, .trailing)
+                        AlmanacLabel(text: "Club").frame(width: 40)
+                        AlmanacLabel(text: "From").frame(width: 44)
+                        AlmanacLabel(text: "Came up under").frame(width: 92, alignment: .trailing)
                     }
                 }
             }
@@ -1110,7 +1207,7 @@ private struct WireCoachesTab: View {
                                 Text(verbatim: String(tree.headCoaches))
                                 Text(verbatim: String(tree.coordinators))
                             }
-                            .font(.subheadline).monospacedDigit().scaledColumn(40, .trailing)
+                            .font(.subheadline).monospacedDigit().frame(width: 40, alignment: .trailing)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: "\(tree.mentor), \(tree.hired) hired, \(tree.headCoaches) head coaches, \(tree.coordinators) coordinators"))
@@ -1119,9 +1216,9 @@ private struct WireCoachesTab: View {
                     HStack(spacing: 6) {
                         AlmanacLabel(text: "Coaching trees")
                         Spacer(minLength: 4)
-                        AlmanacLabel(text: "Hired").scaledColumn(40, .trailing)
-                        AlmanacLabel(text: "HC").scaledColumn(40, .trailing)
-                        AlmanacLabel(text: "Coord").scaledColumn(40, .trailing)
+                        AlmanacLabel(text: "Hired").frame(width: 40, alignment: .trailing)
+                        AlmanacLabel(text: "HC").frame(width: 40, alignment: .trailing)
+                        AlmanacLabel(text: "Coord").frame(width: 40, alignment: .trailing)
                     }
                 }
             }

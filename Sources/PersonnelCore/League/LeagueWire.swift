@@ -361,7 +361,13 @@ public extension Career {
         let directory = retirementDirectory
         guard !directory.isEmpty else { return [] }
         let wanted = Set(directory.map(\.id))
-        let archive = honorArchive
+        // Saved selections and championship clubs supply the table's honor totals.
+        var archive = HonorArchive()
+        for finish in history {
+            try checkingCancellation()
+            archive.champions[finish.year] = finish.champion
+            archive.rolls[finish.year] = try honorRoll(year: finish.year, checkingCancellation: checkingCancellation)
+        }
         try checkingCancellation()
         var inducted: [Int: Int] = [:]
         for group in hallOfFame ?? [] {

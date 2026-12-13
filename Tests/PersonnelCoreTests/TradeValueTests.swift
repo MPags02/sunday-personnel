@@ -27,8 +27,13 @@ final class TradeValueTests: XCTestCase {
                                              picks: i % 4 == 3 ? [theirPicks[i % theirPicks.count].id] : [])
                     let trade = proposal(game, user, partner, mine, wanted)
                     let review = try game.assess(trade)
+                    let priced = try game.assess(trade, ignoringLimits: true)
+                    let quote = try XCTUnwrap(game.tradeQuote(trade))
+                    XCTAssertEqual(quote.blocker, review.feasible ? nil : review.reason)
+                    XCTAssertEqual(quote.price.shortfall, max(0, priced.difference))
                     guard review.feasible else { XCTAssertNil(game.tradePrice(trade)); continue }
                     let price = try XCTUnwrap(game.tradePrice(trade)), values = price.values
+                    XCTAssertEqual(quote.price, price)
                     XCTAssertEqual(values.observer, partner)
                     XCTAssertEqual(price.asking - values.offered, review.difference)
                     XCTAssertEqual(price.shortfall == 0, review.acceptable)
@@ -80,6 +85,7 @@ final class TradeValueTests: XCTestCase {
         XCTAssertEqual(partial.offered, game.tradeValue(ofPlayer: player.id, from: user, for: rival))
         XCTAssertEqual(partial.wanted, 0)
         XCTAssertNil(game.tradePrice(started))
+        XCTAssertNil(game.tradeQuote(started))
         // The rival started this call, so its values apply even though our club is the seller.
         let call = proposal(game, rival, user, TradeAssets(picks: [pick.id]), TradeAssets(players: [player.id]))
         let values = try XCTUnwrap(game.tradeValues(call, for: rival))

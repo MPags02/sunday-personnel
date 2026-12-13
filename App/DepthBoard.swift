@@ -202,6 +202,37 @@ struct PositionRail: View {
 
 /// A grip drag in progress: the order on screen while the finger is down, and how far the finger has already
 /// been credited for the rows it passed.
+struct DepthScoutingLine {
+    let market: MarketLine
+    let potential: PotentialRead
+    let skills: [SkillReading]
+}
+
+struct DepthChartScouting {
+    let players: [Int: DepthScoutingLine]
+    let emergencyKicker: String?
+}
+
+actor DepthChartScoutingReader {
+    func read(in career: Career, club: Int, position: Position, includeSkills: Bool,
+              emergencyKicker: Athlete?) -> DepthChartScouting? {
+        guard !Task.isCancelled else { return nil }
+        let observer = career.userClub ?? club
+        var players: [Int: DepthScoutingLine] = [:]
+        for player in career.clubs[club].depth(at: position) {
+            guard !Task.isCancelled else { return nil }
+            players[player.id] = DepthScoutingLine(market: career.marketLine(for: player, observer: observer),
+                                                   potential: career.potentialRead(of: player, observer: observer),
+                                                   skills: includeSkills ? career.skillReadings(for: player, observer: observer) : [])
+        }
+        let kicker = emergencyKicker.map { player in
+            career.userClub.map { career.nameWithUnbrokenOverall(player, observer: $0) } ?? player.name
+        }
+        guard !Task.isCancelled else { return nil }
+        return DepthChartScouting(players: players, emergencyKicker: kicker)
+    }
+}
+
 private struct DepthDrag: Equatable {
     let position: Position
     var ids: [Int]
@@ -218,6 +249,7 @@ struct DepthLadderSection: View {
     let position: Position
     let editable: Bool
     @Binding var columns: DepthColumns
+    let scouting: [Int: DepthScoutingLine]
     /// Opens a player's file.
     let open: (Athlete) -> Void
     @State private var drag: DepthDrag?
@@ -237,12 +269,9 @@ struct DepthLadderSection: View {
 
     var body: some View {
         let team = career.clubs[club]
-        let observer = career.userClub ?? club
         let players = self.players
         let jobs = position.startingJobs(in: team.plan)
-        let readings: [Int: [SkillReading]] = columns == .skills
-            ? Dictionary(players.map { ($0.id, career.skillReadings(for: $0, observer: observer)) }, uniquingKeysWith: { first, _ in first })
-            : [:]
+        let readings = columns == .skills ? scouting.mapValues(\.skills) : [:]
         let labels = (players.first.flatMap { readings[$0.id] } ?? []).map(\.label)
         let best = bestRatings(readings, count: players.count)
         Section {
@@ -256,7 +285,7 @@ struct DepthLadderSection: View {
                 HStack(spacing: 4) {
                     Button { open(player) } label: {
                         DepthLadderRow(career: career, player: player, job: "\(position.rawValue)\(rank + 1)", rank: rank + 1,
-                                       starter: rank < jobs, affiliation: team.name, observer: observer,
+                                       starter: rank < jobs, affiliation: team.name, scouting: scouting[player.id],
                                        columns: columns, readings: readings[player.id] ?? [], best: best, showsTable: showsTable)
                             .contentShape(Rectangle())
                     }
@@ -403,15 +432,15 @@ private struct DepthLadderRow: View {
     let rank: Int
     let starter: Bool
     let affiliation: String
-    let observer: Int
+    let scouting: DepthScoutingLine?
     let columns: DepthColumns
     let readings: [SkillReading]
     let best: [Int: Int]
     let showsTable: Bool
 
     var body: some View {
-        let line = career.marketLine(for: player, observer: observer)
-        let potential = career.potentialRead(of: player, observer: observer)
+        let line = scouting?.market
+        let potential = scouting?.potential
         let cap = career.market?.contracts[player.id].map { money($0.current) } ?? "–"
         let injured = player.weeksOut > 0
         HStack(spacing: 4) {
@@ -432,7 +461,7 @@ private struct DepthLadderRow: View {
                 .font(.caption.weight(injured ? .semibold : .regular)).monospacedDigit()
                 .foregroundStyle(injured ? Color.primary : Color.secondary)
                 if !showsTable {
-                    FigureStrip(items: items(line: line, potential: potential, cap: cap))
+                    FigureStrip(items: items(range: line?.range ?? "–", potential: potential?.text ?? "–", cap: cap))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -451,9 +480,9 @@ private struct DepthLadderRow: View {
                             }
                     }
                 } else {
-                    RatingChip(range: line.range).frame(width: DepthColumns.figureWidths[0], alignment: .trailing)
-                    Text(verbatim: potential.peaked ? "Peak" : potential.text)
-                        .foregroundStyle(potential.peaked ? Color.secondary : Color.primary)
+                    RatingChip(range: line?.range ?? "–").frame(width: DepthColumns.figureWidths[0], alignment: .trailing)
+                    Text(verbatim: potential?.peaked == true ? "Peak" : potential?.text ?? "–")
+                        .foregroundStyle(potential?.peaked == true ? Color.secondary : Color.primary)
                         .frame(width: DepthColumns.figureWidths[1], alignment: .trailing)
                     Text(verbatim: cap).frame(width: DepthColumns.figureWidths[2], alignment: .trailing)
                 }
@@ -462,15 +491,19 @@ private struct DepthLadderRow: View {
         .font(.footnote).monospacedDigit().lineLimit(showsTable ? 1 : nil).minimumScaleFactor(0.7)
         // VoiceOver and the UI tests read one line: depth job, name and overall, then the figures.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(job) · \(line.name) · \(line.overall)" + (injured ? ", out \(player.weeksOut) weeks" : "")))
-        .accessibilityValue(Text(verbatim: "Age \(player.age), potential \(potential.peaked ? "at peak" : potential.text), cap hit \(cap)"
+        .accessibilityLabel(Text(verbatim: "\(job) · \(line?.name ?? player.name)"
+                                 + (line.map { " · \($0.overall)" } ?? "")
+                                 + (injured ? ", out \(player.weeksOut) weeks" : "")))
+        .accessibilityValue(Text(verbatim: "Age \(player.age)"
+                                 + (potential.map { ", potential \($0.peaked ? "at peak" : $0.text)" } ?? "")
+                                 + ", cap hit \(cap)"
                                  + (readings.isEmpty ? "" : ", " + readings.map { "\($0.label) \($0.text)" }.joined(separator: ", "))))
         .accessibilityAddTraits(.isButton)
     }
 
-    private func items(line: MarketLine, potential: PotentialRead, cap: String) -> [(label: String, value: String)] {
+    private func items(range: String, potential: String, cap: String) -> [(label: String, value: String)] {
         if columns == .skills { return readings.map { (label: $0.label, value: $0.text) } }
-        return [(label: "Overall", value: line.range), (label: "Potential", value: potential.text), (label: "Cap hit", value: cap)]
+        return [(label: "Overall", value: range), (label: "Potential", value: potential), (label: "Cap hit", value: cap)]
     }
 
     private var rankBadge: some View {
