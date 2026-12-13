@@ -34,7 +34,14 @@ final class CapRolloverTests: XCTestCase {
         XCTAssertEqual(opened.capRollover?.fromYear, closingYear)
         XCTAssertEqual(opened.capRollover?.amount(for: under.id), carry)
         XCTAssertEqual(opened.capRollover?.amount(for: atCap.id), 0)
-        XCTAssertEqual(opened.dead[under.id]?.first, 750)
+        // Next year's charge moves up, plus whatever signing bonus this spring's retirees left unpaid (#567).
+        let retiredBonus = (career.retirees ?? []).filter { $0.year == closingYear && $0.clubID == under.id }.reduce(0) { sum, retiree in
+            var deal = market.contracts[retiree.id]
+            deal?.payYear()
+            let restructured = market.bonusProration?[retiree.id].flatMap { $0.club == under.id ? $0.remaining : nil } ?? 0
+            return sum + (deal?.remainingProration ?? 0) + (market.extensions[retiree.id]?.remainingProration ?? 0) + restructured
+        }
+        XCTAssertEqual(opened.dead[under.id]?.first, 750 + retiredBonus)
         XCTAssertEqual(opened.adjustedCap(for: under.id), market.cap + carry)
         XCTAssertEqual(opened.adjustedCap(for: under.id, year: 1), market.cap)
         XCTAssertEqual(career.personnelYear, closingYear + 1)
