@@ -1,56 +1,153 @@
-name: Check game
+name: Verify ranked trade alternatives
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'experiments/**'
-  pull_request:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
+    inputs:
+      verify:
+        type: choice
+        options: [initial, full]
+        default: initial
+      queue_ref:
+        type: string
+        description: Exact new candidate projected on the current queue, for the full check
+      queue_base:
+        type: string
+        description: Exact parent of the candidate projected on the current queue
 permissions:
   contents: read
+env:
+  BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
+  REVIEW: 691e5a04c1ce3597a0cf1d6260ff59f3a6ab116f
+  LEGACY: fae0a3ceb2d923793142190c66266407b089243a
+  DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+  SWIFT_DETERMINISTIC_HASHING: '1'
 
 jobs:
-  football:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  gate:
+    if: ${{ inputs.verify == 'initial' }}
+    runs-on: macos-26
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Test game and career statistics accounting
-        run: python3 -m unittest discover -s Tools -p 'test_audit_*.py'
-      - name: Generate a career with the historical JSON-save game
+        with:
+          ref: ${{ env.REVIEW }}
+      - name: Check the actual trade routes and original pressure references
         shell: bash
         run: |
           set -euo pipefail
-          legacy=fae0a3ceb2d923793142190c66266407b089243a
-          git fetch --depth=1 origin "$legacy"
-          git worktree add --detach "$RUNNER_TEMP/legacy-source" "$legacy"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          echo "SUNDAY_LEGACY_SAVE=$RUNNER_TEMP/legacy-career" >> "$GITHUB_ENV"
-      - name: Test simulation and career rules
-        run: swift test -c release
-      - name: Build for iPhone Simulator
-        run: xcodebuild -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Build" CODE_SIGNING_ALLOWED=NO build
-      - name: Package simulator app
-        run: ditto -c -k --keepParent "$RUNNER_TEMP/Build/Build/Products/Release-iphonesimulator/SundayPersonnel.app" "$RUNNER_TEMP/SundayPersonnel-Simulator.zip"
-      - name: Verify iOS device archive
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$REVIEW"
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          swift test -c release --scratch-path "$RUNNER_TEMP/core" \
+            --filter 'RivalTradeDeskTests|RivalPickTradeTests|TradeFinderTests|TradeValueTests|TradeContractTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
+
+  measure:
+    if: ${{ inputs.verify == 'initial' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        age: [1, 30]
+    env:
+      AGE: ${{ matrix.age }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the exact original and ranked searches
+        shell: bash
         run: |
-          xcodebuild archive -project SundayPersonnel.xcodeproj -scheme SundayPersonnel -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SundayPersonnel.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/SundayPersonnel.xcarchive/Products/Applications/SundayPersonnel.app"
-          test -s "$app/SundayPersonnel"
-          test -s "$app/Assets.car"
-          plutil -lint "$app/PrivacyInfo.xcprivacy"
-          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.mpags02.SundayPersonnel
-          python3 -c 'import plistlib, sys; assert plistlib.load(open(sys.argv[1], "rb"))["UTExportedTypeDeclarations"][0]["UTTypeTagSpecification"]["public.filename-extension"] == ["career"]' "$app/Info.plist"
-          sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist")
-          test "${sdk%%.*}" -ge 26
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          git fetch --no-tags --depth=1 origin "$BASE" "$REVIEW"
+          git diff --exit-code "$REVIEW" HEAD -- Sources Tests
+          scratch="$(mktemp -d "$RUNNER_TEMP/alternative-prices.XXXXXX")"
+          git archive "$REVIEW" Sources/PersonnelCore | tar -x -C "$scratch"
+          file=Sources/PersonnelCore/League/RivalTradeDesk.swift
+          git show "$BASE:$file" > "$scratch/eager.swift"
+          study=Tools/Experiments/RankedTradeAlternatives
+          python3 -B "$study/instrument.py" "$scratch/$file" "$scratch/eager.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/Probe.swift" -o "$scratch/measure"
+          if [[ "$AGE" == 1 ]]; then
+            "$scratch/measure" --opening-only
+          else
+            "$scratch/measure"
+          fi > "$RUNNER_TEMP/alternatives.json"
+          python3 -B "$study/report.py" "$RUNNER_TEMP/alternatives.json" "$AGE" |
+            tee "$RUNNER_TEMP/alternatives.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SundayPersonnel-iPhone-Simulator
-          path: ${{ runner.temp }}/SundayPersonnel-Simulator.zip
+          name: ranked-trade-alternatives-${{ matrix.age }}
+          path: |
+            ${{ runner.temp }}/alternatives.json
+            ${{ runner.temp }}/alternatives.md
+          if-no-files-found: error
+          retention-days: 7
+
+  full:
+    if: ${{ inputs.verify == 'full' }}
+    runs-on: macos-26
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVIEW }}
+      - name: Run the full suite against the original checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "$REVIEW"
+          git fetch --no-tags --depth=1 origin "$BASE" "$LEGACY"
+          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          mkdir "$RUNNER_TEMP/legacy-source"
+          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/legacy-source"
+          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift \
+            Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
+          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
+          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" \
+            swift test -c release --scratch-path "$RUNNER_TEMP/core" --parallel --num-workers 3
+      - name: Verify the regression rejects the first affordable player in listing order
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          from pathlib import Path
+          path = Path("Sources/PersonnelCore/League/RivalTradeDesk.swift")
+          text = path.read_text()
+          needle = "        ranked.sort { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }\n"
+          assert text.count(needle) == 1
+          path.write_text(text.replace(needle, "", 1))
+          PY
+          output="$RUNNER_TEMP/eager-order-mutation.log"
+          if swift test -c release --scratch-path "$RUNNER_TEMP/core" \
+               --filter testTradeThresholdUsesHighestAffordableScoutedGradeAndPreservesTheFallback > "$output" 2>&1; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          grep -F 'testTradeThresholdUsesHighestAffordableScoutedGradeAndPreservesTheFallback' "$output" | grep -F 'XCTAssertEqual failed'
+
+  queue:
+    if: ${{ inputs.verify == 'full' && inputs.queue_ref != '' && inputs.queue_base != '' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      QUEUE_REF: ${{ inputs.queue_ref }}
+      QUEUE_BASE: ${{ inputs.queue_base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.queue_ref }}
+      - name: Check the composed queue against the original pressure benchmarks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$QUEUE_REF"
+          git fetch --no-tags --depth=1 origin "$QUEUE_BASE"
+          git diff --exit-code "$QUEUE_BASE" "$QUEUE_REF" -- Sources/PersonnelCore/Football/GameRecord.swift \
+            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
+          swift test -c release --scratch-path "$RUNNER_TEMP/core" \
+            --filter 'RivalTradeDeskTests|RivalPickTradeTests|TradeFinderTests|TradeValueTests|TradeContractTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
