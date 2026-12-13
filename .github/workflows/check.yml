@@ -5,7 +5,7 @@ on:
     inputs:
       verify:
         type: choice
-        options: [initial, full, queue, baseline]
+        options: [initial, full, queue, baseline, trace]
         default: initial
       queue_ref:
         type: string
@@ -140,3 +140,33 @@ jobs:
           grep -F 'testRegularOvertimeTimeoutLeadsToTheSameClubsActualKick' "$RUNNER_TEMP/control.log" |
             grep -F 'XCTAssertEqual failed: ("86") is not equal to ("72")'
           grep -F 'Executed 1 test, with 1 failure' "$RUNNER_TEMP/control.log"
+
+  trace:
+    if: ${{ inputs.verify == 'trace' }}
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 30
+    env:
+      CHECK: ${{ inputs.queue_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the foul and actual restart on the unmodified queue
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          scratch="$(mktemp -d "$RUNNER_TEMP/overtime-restart.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          git -c safe.directory="$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$CHECK"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive "$CHECK" Sources/PersonnelCore | tar -x -C "$scratch"
+          cp Tools/Experiments/HalftimePuntTimeout/OvertimeSpot.swift "$scratch/main.swift"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" -o "$scratch/trace"
+          "$scratch/trace" > "$RUNNER_TEMP/overtime-restart.jsonl"
+          wc -l "$RUNNER_TEMP/overtime-restart.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overtime-restart-control
+          path: ${{ runner.temp }}/overtime-restart.jsonl
+          if-no-files-found: error
+          retention-days: 7
