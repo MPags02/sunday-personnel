@@ -28,6 +28,8 @@ final class RosterMembershipTests: XCTestCase {
             let expected = career.currentPersonnel()[id]
             XCTAssertEqual(result?.player, expected?.player, file: file, line: line)
             XCTAssertEqual(result?.club, expected?.club, file: file, line: line)
+            let expectedName = expected?.player.name ?? career.historyArchive.name(for: id) ?? "Player #\(id)"
+            XCTAssertEqual(career.filmNameLookup()(id), expectedName, file: file, line: line)
         }
         for player in [injured, practice, waived, duplicate, roster[4], agent] {
             assertMatch(player.id, in: game)
