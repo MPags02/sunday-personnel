@@ -2,6 +2,31 @@ import XCTest
 @testable import PersonnelCore
 
 final class CareerTests: XCTestCase {
+    func testCancelledShelfReadLeavesTheLegacySummaryUnwritten() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let disk = CareerDisk(directory: directory)
+        let career = Career(seed: 918)
+        try disk.save(career)
+        let summary = directory.appendingPathComponent(career.id.uuidString).appendingPathExtension("summary")
+        try FileManager.default.removeItem(at: summary)
+
+        let cancelled = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            do {
+                _ = try disk.shelfOverview(for: career.id)
+                return false
+            } catch {
+                return error is CancellationError
+            }
+        }.value
+        XCTAssertTrue(cancelled)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: summary.path))
+
+        XCTAssertEqual(try disk.shelfOverview(for: career.id).name, "Job interviews")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: summary.path))
+    }
+
     func testHiringThroughChampionship() throws {
         var career = Career(seed: 482)
         XCTAssertEqual(career.openings.count, 3)
