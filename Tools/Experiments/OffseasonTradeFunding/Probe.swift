@@ -37,13 +37,16 @@ struct OffseasonTradeFundingStudy {
         let club = career.openings[1]
         try career.acceptJob(club)
         career.staffOffice?.secureJob = true
+        let openingOnly = CommandLine.arguments.contains("--opening-only")
+        let lastAge = openingOnly ? 1 : 30
         var pairs: [Pair] = []
-        for age in 1...30 {
+        for age in 1...lastAge {
             let observing = age == 1 || age == 30
+            let repetitions = openingOnly ? 24 : (age == 30 ? 6 : 4)
             while !career.seasonEnded { try autoreleasepool { try career.advanceWeek() } }
             try career.openRetention()
             if observing {
-                career = try compare(career, age: age, action: "Open free agency", into: &pairs) { try $0.openFreeAgency() }
+                career = try compare(career, age: age, action: "Open free agency", repetitions: repetitions, into: &pairs) { try $0.openFreeAgency() }
             } else {
                 try career.openFreeAgency()
             }
@@ -56,7 +59,7 @@ struct OffseasonTradeFundingStudy {
                 }!.id
                 let finalPick = !draft.order.dropFirst(draft.cursor + 1).contains { $0.owner == club }
                 if observing && finalPick {
-                    career = try compare(career, age: age, action: "Finish draft", into: &pairs) { try $0.chooseProspect(prospect) }
+                    career = try compare(career, age: age, action: "Finish draft", repetitions: repetitions, into: &pairs) { try $0.chooseProspect(prospect) }
                     precondition(career.market?.phase == .camp)
                 } else {
                     try autoreleasepool { try career.chooseProspect(prospect) }
@@ -64,22 +67,22 @@ struct OffseasonTradeFundingStudy {
                 precondition(career.market?.phase != .draft || career.draft?.cursor != draft.cursor)
             }
             FileHandle.standardError.write(Data("Finished draft at age \(age).\n".utf8))
-            if age == 30 { break }
+            if age == lastAge { break }
             try career.finishPreseason()
             try career.completeCampRoster(for: club)
             try career.startNextSeason()
         }
-        precondition(pairs.count == 20 && pairs.contains { $0.age == 30 && $0.checks > 0 }, "Missing measured offseason checks")
+        precondition(pairs.count == (openingOnly ? 48 : 20) &&
+                     pairs.contains { $0.age == lastAge && $0.checks > 0 }, "Missing measured offseason checks")
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         print(String(decoding: try encoder.encode(pairs), as: UTF8.self))
     }
 
-    private static func compare(_ career: Career, age: Int, action: String, into pairs: inout [Pair],
+    private static func compare(_ career: Career, age: Int, action: String, repetitions: Int, into pairs: inout [Pair],
                                 perform: (inout Career) throws -> Void) throws -> Career {
         var control: Trial?
-        let count = age == 30 ? 6 : 4
-        for pair in 0..<count {
+        for pair in 0..<repetitions {
             let original: Trial, preview: Trial
             if pair.isMultiple(of: 2) {
                 original = try trial(career, useSettlement: true, perform)
