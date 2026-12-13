@@ -85,7 +85,7 @@ struct BroadcastRoom: View {
                     }
                     .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
                     if let play = visible.last {
-                        LastPlayCard(play: play, people: featured(play).map(person))
+                        LastPlayCard(play: play, people: featured(play).map { person($0) })
                     }
                 }
                 if !visible.isEmpty {
@@ -197,19 +197,21 @@ struct BroadcastRoom: View {
         return ids.compactMap { $0 }.filter { seen.insert($0).inserted }
     }
 
-    private func person(_ id: Int) -> BroadcastPerson {
+    private func person(_ id: Int, includesDetails: Bool = true) -> BroadcastPerson {
         let known = cast[id]
         let club = known?.club ?? -1
         let away = club == game.awayID
-        let observer = career.userClub
+        let range = includesDetails ? known.flatMap { entry in
+            career.userClub.map { career.marketLine(for: entry.player, observer: $0).range }
+        } : nil
         return BroadcastPerson(
             id: id, career: career.id,
             name: known?.player.name ?? filmNames?(id) ?? "Player #\(id)",
             position: known?.player.position.rawValue,
             affiliation: career.clubs.indices.contains(club) ? career.clubs[club].name : "Free agent",
             away: away,
-            range: known.flatMap { entry in observer.map { career.marketLine(for: entry.player, observer: $0).range } },
-            line: boxScore.record.players[id]?.broadcastLine ?? "")
+            range: range,
+            line: includesDetails ? boxScore.record.players[id]?.broadcastLine ?? "" : "")
     }
 
     private var playRows: some View {
@@ -218,7 +220,7 @@ struct BroadcastRoom: View {
                 ForEach(visible.suffix(20).reversed()) { event in
                     SnapRow(play: event, club: career.clubs[event.filmClubID].name,
                             film: event.film(name: name, clubName: { career.clubs[$0].name }),
-                            face: featured(event).first.map(person))
+                            face: featured(event).first.map { person($0, includesDetails: false) })
                 }
             }
         }
@@ -246,7 +248,7 @@ struct BroadcastRoom: View {
         var seen = Set<Int>()
         return [top(\.passYards) { $0.attempts > 0 }, top(\.rushYards) { $0.rushes > 0 },
                 top(\.receivingYards) { $0.catches > 0 }]
-            .compactMap { $0 }.filter { seen.insert($0).inserted }.map(person)
+            .compactMap { $0 }.filter { seen.insert($0).inserted }.map { person($0) }
     }
 
     // MARK: Team figures
