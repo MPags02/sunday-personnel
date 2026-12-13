@@ -230,6 +230,9 @@ extension Career {
         return max(0.15, (grade - 50) / 30)
     }
 
+    /// A depth signing (#575) is not made from a position with this few healthy free agents left.
+    static let streetDepthKept = 6
+
     mutating func rivalMarketPlan(in m: LeagueMarket, priority: [Athlete], user: Int?, limit: Int) throws -> RivalMarketPlan {
         let spring = m.phase == .freeAgency
         // Spring bids buy next season's work. A camp or in-season vacancy needs a player available now.
@@ -239,6 +242,8 @@ extension Career {
         let draftSupply = spring ? draft?.remainingSupply ?? [:] : [:]
         let listing = LeagueMarket.neutralListing(priority)
         let releasedBy = spring ? [:] : m.activeReleasesSinceSpring(clubs: clubs)
+        // Depth bids leave the last few healthy free agents at a position for a club that loses a starter.
+        let streetDepth = Dictionary(grouping: listing.filter { $0.weeksOut == 0 }, by: \.position).mapValues(\.count)
         var plan = RivalMarketPlan()
         for club in clubs where club.id != user && club.players.count < limit {
             let id = club.id
@@ -284,7 +289,8 @@ extension Career {
                 // its usual complement (#575). Those bids draw from their own stream, so the shared one is untouched.
                 var depthDraws: RandomSource?
                 if !(spring || solicited.contains(p.id) || healthyHere < p.position.startingJobs(in: club.plan)) {
-                    guard m.phase == .season, healthyHere < p.position.rosterSize else { continue }
+                    guard m.phase == .season, healthyHere < p.position.rosterSize,
+                          (streetDepth[p.position] ?? 0) > Self.streetDepthKept else { continue }
                     depthDraws = RandomSource(seed: leagueSeed ^ 0x6d1f_58c2_9b3e_a471 ^ (UInt64(year) &* 0x9e37_79b9_7f4a_7c15)
                         ^ (UInt64(week) &* 0xbf58_476d_1ce4_e5b9) ^ (UInt64(id + 1) &* 0x94d0_49bb_1331_11eb)
                         ^ (UInt64(bitPattern: Int64(p.id)) &* 0x2545_f491_4f6c_dd1d))
