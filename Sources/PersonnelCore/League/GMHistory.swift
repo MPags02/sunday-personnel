@@ -92,6 +92,8 @@ public extension Career {
         }
 
         let live = history.last?.year == year ? nil : Standings.table(schedule)
+        let playoffs = tenures.contains { !$0.incomplete }
+            ? recordedPlayoffGames(in: Set(history.map(\.year))) : [:]
         for index in tenures.indices where !tenures[index].incomplete {
             let first = tenures[index].firstYear, last = tenures[index].lastYear ?? personnelYear
             guard first <= last else { tenures[index].incomplete = true; continue }
@@ -109,10 +111,10 @@ public extension Career {
                 counted += 1
             }
             tenures[index].incomplete = counted < max(0, min(year, last) - first + 1)
-            tenures[index].seasons = clubSeasonHistory(club).filter { (first...last).contains($0.year) }
+            tenures[index].seasons = clubSeasonHistory(club, seasons: seasons, playoffs: playoffs)
             if let live, (first...last).contains(year) { tenures[index].live = live[club] }
             for season in tenures[index].seasons where season.seed != nil {
-                for game in recordedPlayoffGames(in: season.year).map(\.result) where game.home == club || game.away == club {
+                for game in (playoffs[season.year] ?? []).lazy.map(\.result) where game.home == club || game.away == club {
                     let own = game.home == club ? game.homePoints : game.awayPoints
                     let other = game.home == club ? game.awayPoints : game.homePoints
                     if own > other { tenures[index].playoffWins += 1 } else if own < other { tenures[index].playoffLosses += 1 }
