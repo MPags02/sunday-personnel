@@ -273,9 +273,24 @@ extension Career {
     /// true in season, when the trade's own cap check is the limit.
     func offseasonFloorsHold(after proposal: TradeProposal) -> Bool {
         guard let buyerBefore = saleFloorRoom(proposal.buyer), let sellerBefore = saleFloorRoom(proposal.seller) else { return true }
+        guard let after = offseasonTradeFloorRooms(after: proposal) else { return false }
+        return after.buyer >= min(0, buyerBefore) && after.seller >= min(0, sellerBefore)
+    }
+
+    /// The funding check needs the new rosters, bonus charges and rookie salaries. Depth-chart ranks,
+    /// transaction history and the GM's trade calls are only needed when the deal is posted.
+    func offseasonTradeFloorRooms(after proposal: TradeProposal) -> (buyer: Int, seller: Int)? {
+        guard market?.phase.preparesNextSeason == true else { return nil }
         var after = self
-        after.transferAssets(proposal)
-        guard let buyerAfter = after.saleFloorRoom(proposal.buyer), let sellerAfter = after.saleFloorRoom(proposal.seller) else { return false }
-        return buyerAfter >= min(0, buyerBefore) && sellerAfter >= min(0, sellerBefore)
+        for (club, partner, sent, received) in [(proposal.buyer, proposal.seller, proposal.offered, proposal.wanted),
+                                                (proposal.seller, proposal.buyer, proposal.wanted, proposal.offered)] {
+            after.clubs[club] = tradeRoster(club, sending: sent, receiving: received, from: partner)
+            for player in clubs[club].players where sent.players.contains(player.id) {
+                after.market?.accelerateBonus(for: player.id, from: club)
+            }
+        }
+        after.transferTradePicks(proposal)
+        guard let buyer = after.saleFloorRoom(proposal.buyer), let seller = after.saleFloorRoom(proposal.seller) else { return nil }
+        return (buyer, seller)
     }
 }
