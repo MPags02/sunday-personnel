@@ -1,147 +1,57 @@
-name: Verify prepared offer assessment
+name: Alternate original and prepared offers in one career replay
 on:
   workflow_dispatch:
-    inputs:
-      verify:
-        type: choice
-        options: [initial, full]
-        default: initial
-      settings_ref:
-        type: string
-      settings_base:
-        type: string
-      typography_ref:
-        type: string
-      typography_base:
-        type: string
 permissions:
   contents: read
 env:
   BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
   REVIEW: 7474c6fd20be8522ec225c8c4b3817ebbddba725
-  LEGACY: fae0a3ceb2d923793142190c66266407b089243a
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
   SWIFT_DETERMINISTIC_HASHING: '1'
-  FILTER: 'AgentContractReferenceTests|ContractTests|ContractPrioritiesTests|ContractRestructureTests|FundedRetentionTests|JointOfferRoomTests|OfferAnswerTests|RescheduledOfferTests|RivalMarketTests|RivalReserveReadTests|RivalOfferCountTests|RivalExtensionTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
 jobs:
-  focused:
-    if: ${{ inputs.verify == 'initial' }}
+  paired:
     runs-on: macos-26
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.REVIEW }}
-      - name: Check contracts and the original pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          test "$(git rev-parse HEAD)" = "$REVIEW"
-          git fetch --no-tags --depth=1 origin "$BASE"
-          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter "$FILTER"
-  compare:
-    if: ${{ inputs.verify == 'initial' }}
-    runs-on: macos-26
-    timeout-minutes: 55
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       matrix:
-        seed: [64511, 19674]
+        include:
+          - seed: 64511
+            age: 1
+          - seed: 19674
+            age: 1
+          - seed: 64511
+            age: 30
     env:
       SEED: ${{ matrix.seed }}
+      AGE: ${{ matrix.age }}
     steps:
       - uses: actions/checkout@v4
-      - name: Compare original and prepared offers using exact release sources
+      - name: Compare bid outcomes and end-to-end timing on the same initial state
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           git fetch --no-tags --depth=1 origin "$BASE" "$REVIEW"
           git diff --exit-code "$REVIEW" HEAD -- Sources Tests
-          scratch="$(mktemp -d "$RUNNER_TEMP/offer-replay.XXXXXX")"
-          mkdir "$scratch/base-source" "$scratch/review-source"
-          git archive "$BASE" Sources/PersonnelCore | tar -x -C "$scratch/base-source"
-          git archive "$REVIEW" Sources/PersonnelCore | tar -x -C "$scratch/review-source"
+          scratch="$(mktemp -d "$RUNNER_TEMP/paired-offers.XXXXXX")"
+          mkdir "$scratch/base" "$scratch/review"
+          git archive "$BASE" Sources/PersonnelCore/League/{Contracts,RivalBidding}.swift | tar -x -C "$scratch/base"
+          git archive "$REVIEW" Sources/PersonnelCore | tar -x -C "$scratch/review"
           study=Tools/Experiments/OfferAssessment
-          for version in base review; do
-            swiftc -O -whole-module-optimization -swift-version 5 \
-              "$scratch/$version-source/Sources/PersonnelCore/"{Football,League}/*.swift \
-              "$study/Compare.swift" -o "$scratch/$version"
-          done
-          "$scratch/base" "$SEED" "$scratch/base-1" 10
-          "$scratch/review" "$SEED" "$scratch/review-1" 10
-          "$scratch/review" "$SEED" "$scratch/review-2" 10
-          "$scratch/base" "$SEED" "$scratch/base-2" 10
-          for pair in 1 2; do
-            "$scratch/review" --compare "$scratch/base-$pair" "$scratch/review-$pair"
-            cp "$scratch/base-$pair/timings.json" "$RUNNER_TEMP/base-$pair.json"
-            cp "$scratch/review-$pair/timings.json" "$RUNNER_TEMP/review-$pair.json"
-          done
-          python3 -B "$study/report.py" "$scratch" | tee "$RUNNER_TEMP/summary.md" "$GITHUB_STEP_SUMMARY"
+          python3 -B "$study/instrument_pair.py" \
+            "$scratch/review/Sources/PersonnelCore/League" "$scratch/base/Sources/PersonnelCore/League"
+          swiftc -O -whole-module-optimization -swift-version 5 \
+            "$scratch/review/Sources/PersonnelCore/"{Football,League}/*.swift \
+            "$study/PairReplay.swift" -o "$scratch/replay"
+          "$scratch/replay" "$SEED" "$AGE" > "$RUNNER_TEMP/pairs.json"
+          python3 -B "$study/report_pairs.py" "$RUNNER_TEMP/pairs.json" |
+            tee "$RUNNER_TEMP/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: offer-assessment-compare-${{ matrix.seed }}
+          name: offer-acceptance-paired-${{ matrix.seed }}-season-${{ matrix.age }}
           path: |
-            ${{ runner.temp }}/base-*.json
-            ${{ runner.temp }}/review-*.json
+            ${{ runner.temp }}/pairs.json
             ${{ runner.temp }}/summary.md
           if-no-files-found: error
           retention-days: 7
-  full:
-    if: ${{ inputs.verify == 'full' }}
-    runs-on: macos-26
-    timeout-minutes: 110
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.REVIEW }}
-      - name: Run the full suite against the original checkpoint
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          test "$(git rev-parse HEAD)" = "$REVIEW"
-          git fetch --no-tags --depth=1 origin "$BASE" "$LEGACY"
-          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          mkdir "$RUNNER_TEMP/legacy-source"
-          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/legacy-source"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift \
-            Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" \
-            swift test -c release --scratch-path "$RUNNER_TEMP/core" --parallel --num-workers 3
-  composed:
-    if: ${{ inputs.verify == 'full' }}
-    runs-on: macos-26
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - path: settings
-            ref: ${{ inputs.settings_ref }}
-            base: ${{ inputs.settings_base }}
-          - path: typography
-            ref: ${{ inputs.typography_ref }}
-            base: ${{ inputs.typography_base }}
-    env:
-      QUEUE_REF: ${{ matrix.ref }}
-      QUEUE_BASE: ${{ matrix.base }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-      - name: Check the composed queue against the original pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$QUEUE_REF" && test -n "$QUEUE_BASE"
-          test "$(git rev-parse HEAD)" = "$QUEUE_REF"
-          git fetch --no-tags --depth=1 origin "$QUEUE_BASE"
-          git diff --exit-code "$QUEUE_BASE" "$QUEUE_REF" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          swift test -c release --scratch-path "$RUNNER_TEMP/core" --filter "$FILTER"
