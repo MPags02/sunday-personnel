@@ -66,29 +66,43 @@ final class PuntReleaseTests: XCTestCase {
     }
 
     func testReturnerWeighsTheSameOpeningAgainstFieldPositionAndHisOwnRisk() {
-        let left = PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: 9)
+        let left = PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: 3)
         let right = PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: 14)
         let release = PuntRelease(left: left, right: right)
+        // A short gain is worth taking in the open field, but not around his own 12, where a hit can pin his offense.
         XCTAssertTrue(release.shouldSignal(at: 12, risk: 0.5))
         XCTAssertFalse(release.shouldSignal(at: 34, risk: 0.5))
         XCTAssertFalse(release.shouldSignal(at: 12, risk: 0.9))
         XCTAssertTrue(release.shouldSignal(at: 34, risk: 0.05))
     }
 
-    func testReturnerChargesTheGunnersClosingWhileHeSecuresTheCatch() {
+    func testReturnerTakesTheShortGainWhenTheGunnerArrivesWithTheBall() {
         func release(_ margin: Double) -> PuntRelease {
             PuntRelease(left: PuntRelease.Matchup(gunnerID: 4, blockerID: 33, helperID: nil, beatJam: true, margin: margin),
                         right: PuntRelease.Matchup(gunnerID: 19, blockerID: 37, helperID: nil, beatJam: false, margin: margin + 6))
         }
-        // Three yards away when the ball arrives, the gunner is on him as he tucks it.
-        XCTAssertTrue(release(3).shouldSignal(at: 30, risk: 0.5))
-        XCTAssertLessThan(release(3).returnSpace, 0)
-        // A returner who takes chances still runs under that pressure.
-        XCTAssertFalse(release(3).shouldSignal(at: 30, risk: 1.0))
-        // Real room in the open field is still returned; the same room at his 12 is not worth it.
-        XCTAssertFalse(release(9).shouldSignal(at: 30, risk: 0.5))
-        XCTAssertTrue(release(9).shouldSignal(at: 12, risk: 0.5))
         XCTAssertEqual(release(9).returnSpace, 9 - PuntRelease.secureAndTurn)
+        // Three yards away when the ball arrives, the gunner is on him as he tucks it, and a few yards are still there (#335).
+        XCTAssertLessThan(release(3).returnSpace, 0)
+        XCTAssertFalse(release(3).shouldSignal(at: 30, risk: 0.5))
+        // A gunner already past the catch point leaves nothing, so he calls for the fair catch.
+        XCTAssertTrue(release(-3).shouldSignal(at: 30, risk: 0.5))
+        // A returner who takes chances still runs under that pressure.
+        XCTAssertFalse(release(-3).shouldSignal(at: 30, risk: 1.0))
+        // Real room is returned anywhere.
+        XCTAssertFalse(release(9).shouldSignal(at: 12, risk: 0.5))
+        // He reads the gunner while tracking the ball: a bad enough read flips the call either way.
+        XCTAssertTrue(release(3).shouldSignal(at: 30, risk: 0.5, misread: -4))
+        XCTAssertFalse(release(-3).shouldSignal(at: 30, risk: 0.5, misread: 6))
+    }
+
+    func testAwareReturnersMisreadTheGunnerByLess() {
+        var steady = 0.0, shaky = 0.0
+        for seed in UInt64(0)..<2_000 {
+            steady += abs(PuntRelease.misread(awareness: 90, seed: seed))
+            shaky += abs(PuntRelease.misread(awareness: 45, seed: seed))
+        }
+        XCTAssertLessThan(steady, shaky * 0.6)
     }
 
     func testFiledPuntsUseBothActualGunnersAndOnlyCommittedBlockers() throws {
