@@ -227,6 +227,9 @@ public struct LeagueMarket: Codable, Equatable {
     var lastTrainingSeason: TrainingAttendance?
     public var comparables: [String: SalaryComparable]?
     public var taggedPlayers: [Int: Int]?
+    /// The expiring deal a franchise tag replaced this spring, by player, so the tag can be withdrawn (#545).
+    /// Older saves have none.
+    var tagReplaced: [Int: Deal]?
     public var frozenTagPrices: [String: Int]?
     /// The closed league years that price the franchise tag, oldest first, at most five. Older saves have none.
     public var tagSalaryYears: [TagSalaryYear]?
@@ -884,6 +887,29 @@ public extension Career {
         return FranchiseTagQuote(price: price, roomAfter: signingRoom(m, club: clubs[id], signing: player.position) - price)
     }
 
+    /// The player the GM can still take his franchise tag off: tagged this spring, not yet extended, free agency
+    /// not yet open.
+    var withdrawableTag: Athlete? {
+        guard let id = userClub, let m = market, m.phase == .retention, let tagged = m.taggedPlayers?[id],
+              m.tagReplaced?[tagged] != nil, m.extensions[tagged] == nil,
+              m.renewedDuringRetention?.contains(tagged) != true else { return nil }
+        return clubs[id].players.first { $0.id == tagged }
+    }
+
+    /// Takes the franchise tag back before free agency opens (#545). The player returns to the club's expiring
+    /// contracts and reaches the market unless he is re-signed. As in the NFL, the club's tag stays spent.
+    mutating func withdrawTag() throws {
+        guard let id = userClub, var m = market, let p = withdrawableTag, let expiring = m.tagReplaced?[p.id] else {
+            throw DealError.notEligible
+        }
+        m.contracts[p.id] = expiring
+        m.rights[p.id] = id
+        m.taggedPlayers?[id] = nil
+        m.tagReplaced?[p.id] = nil
+        m.appendNews("\(clubs[id].name) withdrew its franchise tag from \(p.name).", clubs: [id], players: [p.id])
+        market = m
+    }
+
     mutating func useTag(on playerID: Int) throws {
         guard let id = userClub, var m = market, m.phase == .retention,
               m.rights[playerID] == id, let p = clubs[id].players.first(where: { $0.id == playerID }) else {
@@ -893,6 +919,7 @@ public extension Career {
         guard let quote = franchiseTagQuote(for: p) else { throw DealError.notEligible }
         guard quote.roomAfter >= 0 else { throw DealError.overCap }
         let price = quote.price
+        if let expiring = m.contracts[p.id] { m.tagReplaced = (m.tagReplaced ?? [:]).merging([p.id: expiring]) { $1 } }
         m.contracts[p.id] = try Deal(annual: price, years: 1, guaranteed: price, shape: .even)
         m.rights[p.id] = nil
         m.tagged.insert(id)

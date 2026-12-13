@@ -66,6 +66,7 @@ public extension Career {
         m.frozenTagPrices = m.closeTagSalaryYear(year, clubs: clubs)
         m.advanceBonusYear()
         m.taggedPlayers = [:]
+        m.tagReplaced = nil
         m.rights = [:]
         m.offers = []
         m.counters = nil

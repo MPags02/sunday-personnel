@@ -748,6 +748,7 @@ struct ExpiringBoard: View {
     @State private var loaded: (request: Request, quotes: [Int: ExpiringContractQuote])?
     @State private var picked: Int?
     @State private var tagging: MoveConfirmation?
+    @State private var withdrawingTag = false
 
     var body: some View {
         if let career = store.career, let market = career.market {
@@ -815,6 +816,26 @@ struct ExpiringBoard: View {
                     .accessibilityLabel("Franchise tag")
                     .accessibilityValue(review.tagStatus)
                     .accessibilityIdentifier("retention-tag-status")
+                // The tagged player has left the list below. His contract, an extension and taking the tag back
+                // stay one tap away (#545).
+                if let tagged = career.withdrawableTag {
+                    HStack(spacing: 8) {
+                        Button("Extend \(tagged.name)") { route = .extend(tagged.id) }
+                            .buttonStyle(DeskButtonStyle(kind: .primary))
+                        Button("Contract") { route = .contract(tagged.id) }
+                            .buttonStyle(DeskButtonStyle())
+                        Button("Withdraw tag") { withdrawingTag = true }
+                            .buttonStyle(DeskButtonStyle(kind: .warning))
+                            .disabled(store.busy)
+                            .accessibilityIdentifier("withdraw-tag")
+                    }
+                    .alert("Withdraw the franchise tag from \(tagged.name)?", isPresented: $withdrawingTag) {
+                        Button("Withdraw tag", role: .destructive) { store.edit { try $0.withdrawTag() } }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("He returns to your expiring contracts and reaches free agency unless you re-sign him. The tag stays used for this year.")
+                    }
+                }
             }
         } else {
             LabeledContent("Final contract year", value: count == 1 ? "1 player" : "\(count) players")
@@ -888,7 +909,7 @@ struct ExpiringBoard: View {
                     .accessibilityIdentifier("expiring-contract-\(player.id)")
             }
             if short, let after = quote?.tagRoomAfter {
-                Text("The tag leaves the club \(money(-after)) short of the cap.").font(.caption).foregroundStyle(Color.secondary)
+                Text("The tag leaves the club \(money(-after)) short after the money held for draft picks and open roster spots.").font(.caption).foregroundStyle(Color.secondary)
             }
         }
         .listRowInsets(EdgeInsets(top: 6, leading: 10, bottom: 8, trailing: 10))
