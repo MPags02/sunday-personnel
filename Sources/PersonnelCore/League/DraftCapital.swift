@@ -51,9 +51,12 @@ enum DraftCapital {
         let capacity = position.rosterSize
         let ahead = room.filter { $0 >= grade }.count
         if ahead >= capacity { return min(16, 8 + Double(room[capacity - 1] - grade)) }
-        guard ahead >= seats else { return 0 }
+        // Anyone who can make a room short of its working depth is worth extra, starter or reserve, so an emptier
+        // room never makes the same prospect worth less (#596).
+        let short: Double = room.count < position.minimumRosterDepth ? -3 : 0
+        guard ahead >= seats else { return short }
         if room.count >= capacity { return max(0, 5 - Double(grade - room[capacity - 1]) * 0.5) }
-        return room.count < position.minimumRosterDepth ? -3 : 0
+        return short
     }
 
     /// What another selection costs at a position where the club has already drafted this year (#568). Rookies at
