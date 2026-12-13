@@ -1,67 +1,27 @@
-name: Verify ranked trade alternatives
+name: Repeat the mature Week 8 trade search
 on:
   workflow_dispatch:
-    inputs:
-      verify:
-        type: choice
-        options: [initial, full]
-        default: initial
-      queue_ref:
-        type: string
-        description: Exact new candidate projected on the current queue, for the full check
-      queue_base:
-        type: string
-        description: Exact parent of the candidate projected on the current queue
 permissions:
   contents: read
 env:
   BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
   REVIEW: 691e5a04c1ce3597a0cf1d6260ff59f3a6ab116f
-  LEGACY: fae0a3ceb2d923793142190c66266407b089243a
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
   SWIFT_DETERMINISTIC_HASHING: '1'
-
 jobs:
-  gate:
-    if: ${{ inputs.verify == 'initial' }}
-    runs-on: macos-26
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.REVIEW }}
-      - name: Check the actual trade routes and original pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          test "$(git rev-parse HEAD)" = "$REVIEW"
-          git fetch --no-tags --depth=1 origin "$BASE"
-          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          swift test -c release --scratch-path "$RUNNER_TEMP/core" \
-            --filter 'RivalTradeDeskTests|RivalPickTradeTests|TradeFinderTests|TradeValueTests|TradeContractTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'
-
-  measure:
-    if: ${{ inputs.verify == 'initial' }}
+  repeat:
     runs-on: macos-26
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        age: [1, 30]
-    env:
-      AGE: ${{ matrix.age }}
     steps:
       - uses: actions/checkout@v4
-      - name: Compare the exact original and ranked searches
+      - name: Compare both timing orders on the exact same Week 8 checkpoint
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           git fetch --no-tags --depth=1 origin "$BASE" "$REVIEW"
           git diff --exit-code "$REVIEW" HEAD -- Sources Tests
-          scratch="$(mktemp -d "$RUNNER_TEMP/alternative-prices.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/alternative-week.XXXXXX")"
           git archive "$REVIEW" Sources/PersonnelCore | tar -x -C "$scratch"
           file=Sources/PersonnelCore/League/RivalTradeDesk.swift
           git show "$BASE:$file" > "$scratch/eager.swift"
@@ -69,85 +29,14 @@ jobs:
           python3 -B "$study/instrument.py" "$scratch/$file" "$scratch/eager.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/Probe.swift" -o "$scratch/measure"
-          if [[ "$AGE" == 1 ]]; then
-            "$scratch/measure" --opening-only
-          else
-            "$scratch/measure"
-          fi > "$RUNNER_TEMP/alternatives.json"
-          python3 -B "$study/report.py" "$RUNNER_TEMP/alternatives.json" "$AGE" |
-            tee "$RUNNER_TEMP/alternatives.md" "$GITHUB_STEP_SUMMARY"
+          "$scratch/measure" --week-only > "$RUNNER_TEMP/week-eight.json"
+          python3 -B "$study/report-week.py" "$RUNNER_TEMP/week-eight.json" |
+            tee "$RUNNER_TEMP/week-eight.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: ranked-trade-alternatives-${{ matrix.age }}
+          name: ranked-trade-week-eight-repeat
           path: |
-            ${{ runner.temp }}/alternatives.json
-            ${{ runner.temp }}/alternatives.md
+            ${{ runner.temp }}/week-eight.json
+            ${{ runner.temp }}/week-eight.md
           if-no-files-found: error
           retention-days: 7
-
-  full:
-    if: ${{ inputs.verify == 'full' }}
-    runs-on: macos-26
-    timeout-minutes: 110
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.REVIEW }}
-      - name: Run the full suite against the original checkpoint
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          test "$(git rev-parse HEAD)" = "$REVIEW"
-          git fetch --no-tags --depth=1 origin "$BASE" "$LEGACY"
-          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          mkdir "$RUNNER_TEMP/legacy-source"
-          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/legacy-source"
-          swiftc -O "$RUNNER_TEMP"/legacy-source/Sources/PersonnelCore/{Football,League}/*.swift \
-            Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" \
-            swift test -c release --scratch-path "$RUNNER_TEMP/core" --parallel --num-workers 3
-      - name: Verify the regression rejects the first affordable player in listing order
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -B - <<'PY'
-          from pathlib import Path
-          path = Path("Sources/PersonnelCore/League/RivalTradeDesk.swift")
-          text = path.read_text()
-          needle = "        ranked.sort { $0.grade == $1.grade ? $0.player.id < $1.player.id : $0.grade > $1.grade }\n"
-          assert text.count(needle) == 1
-          path.write_text(text.replace(needle, "", 1))
-          PY
-          output="$RUNNER_TEMP/eager-order-mutation.log"
-          if swift test -c release --scratch-path "$RUNNER_TEMP/core" \
-               --filter testTradeThresholdUsesHighestAffordableScoutedGradeAndPreservesTheFallback > "$output" 2>&1; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          grep -F 'testTradeThresholdUsesHighestAffordableScoutedGradeAndPreservesTheFallback' "$output" | grep -F 'XCTAssertEqual failed'
-
-  queue:
-    if: ${{ inputs.verify == 'full' && inputs.queue_ref != '' && inputs.queue_base != '' }}
-    runs-on: macos-26
-    timeout-minutes: 40
-    env:
-      QUEUE_REF: ${{ inputs.queue_ref }}
-      QUEUE_BASE: ${{ inputs.queue_base }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.queue_ref }}
-      - name: Check the composed queue against the original pressure benchmarks
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$QUEUE_REF"
-          git fetch --no-tags --depth=1 origin "$QUEUE_BASE"
-          git diff --exit-code "$QUEUE_BASE" "$QUEUE_REF" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          swift test -c release --scratch-path "$RUNNER_TEMP/core" \
-            --filter 'RivalTradeDeskTests|RivalPickTradeTests|TradeFinderTests|TradeValueTests|TradeContractTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'

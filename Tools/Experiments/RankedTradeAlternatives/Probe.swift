@@ -35,10 +35,18 @@ private struct Pair: Encodable {
     let eagerActionNS, rankedActionNS, eagerThresholdNS, rankedThresholdNS: UInt64
 }
 
+private struct WeekRepeat: Encodable {
+    let block: Int
+    let eagerOutside: Bool
+    let decisions, eagerQuotes, rankedQuotes: Int
+    let eagerActionNS, rankedActionNS, eagerThresholdNS, rankedThresholdNS: [UInt64]
+}
+
 @main
 struct RankedTradeAlternativesStudy {
     static func main() throws {
         let lastAge = CommandLine.arguments.contains("--opening-only") ? 1 : 30
+        let weekOnly = CommandLine.arguments.contains("--week-only")
         let id = UUID(uuidString: "00000000-0000-4000-8000-000000000445")!
         var career = Career(seed: 64_511, id: id)
         let club = career.openings[1]
@@ -49,6 +57,10 @@ struct RankedTradeAlternativesStudy {
             let observing = age == lastAge
             let repetitions = lastAge == 1 ? 24 : 12
             while !career.seasonEnded {
+                if weekOnly && observing && career.week == 8 {
+                    try repeatWeek(career)
+                    return
+                }
                 if observing && career.week == 8 {
                     career = try compare(career, age: age, action: "Advance week 8", repetitions: repetitions, into: &pairs) {
                         try $0.advanceWeek()
@@ -94,6 +106,35 @@ struct RankedTradeAlternativesStudy {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         print(String(decoding: try encoder.encode(pairs), as: UTF8.self))
+    }
+
+    private static func repeatWeek(_ initial: Career) throws {
+        var baseline: Trial?
+        var rows: [WeekRepeat] = []
+        for block in 0..<24 {
+            let eagerOutside = block.isMultiple(of: 2)
+            let order = [!eagerOutside, eagerOutside, eagerOutside, !eagerOutside]
+            var eager: [Trial] = [], ranked: [Trial] = []
+            for useRanking in order {
+                let sample = try trial(initial, useRanking: useRanking) { try $0.advanceWeek() }
+                if let baseline {
+                    precondition(sample.career == baseline.career && sample.decisions == baseline.decisions,
+                                 "The week or its trade thresholds changed")
+                } else {
+                    baseline = sample
+                }
+                if useRanking { ranked.append(sample) } else { eager.append(sample) }
+            }
+            precondition(eager[0].quotes == eager[1].quotes && ranked[0].quotes == ranked[1].quotes)
+            precondition(eager[0].quotes > ranked[0].quotes && ranked[0].decisions.count > 0)
+            rows.append(.init(block: block + 1, eagerOutside: eagerOutside, decisions: eager[0].decisions.count,
+                              eagerQuotes: eager[0].quotes, rankedQuotes: ranked[0].quotes,
+                              eagerActionNS: eager.map(\.actionNS), rankedActionNS: ranked.map(\.actionNS),
+                              eagerThresholdNS: eager.map(\.thresholdNS), rankedThresholdNS: ranked.map(\.thresholdNS)))
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        print(String(decoding: try encoder.encode(rows), as: UTF8.self))
     }
 
     private static func compare(_ career: Career, age: Int, action: String, repetitions: Int, into pairs: inout [Pair],
