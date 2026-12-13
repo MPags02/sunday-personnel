@@ -21,6 +21,8 @@ public struct PlayEvent: Codable, Equatable, Identifiable {
     public var offensiveHolding: OffensiveHolding?
     /// A live defensive foul and whether the offense took it (#338). Older plays have none.
     public var defensiveFoul: DefensiveFoul?
+    /// A personal foul at or after the end of a live play, marked off from where it ended (#338). Older plays have none.
+    public var personalFoul: PersonalFoul?
     /// A foul before the snap and the player charged with it (#339). Older plays have none.
     public var preSnapFoul: PreSnapFoul?
     public var passerID, carrierID, targetID, defenderID: Int?
