@@ -1,29 +1,78 @@
+import Combine
 import SwiftUI
+
+private extension LeagueHistoryReader {
+    func fifthYearQuotes(in career: Career) -> [FifthYearOption]? {
+        guard !Task.isCancelled else { return nil }
+        let options = career.fifthYearOptions
+        return Task.isCancelled ? nil : options
+    }
+}
+
+struct WithFifthYearOptions<Content: View>: View {
+    private struct Request: Equatable {
+        let career: UUID
+        let revision: UUID
+    }
+
+    @EnvironmentObject private var store: FrontOffice
+    @State private var revision = UUID()
+    @State private var loaded: (request: Request, options: [FifthYearOption])?
+    let visible: Bool
+    @ViewBuilder let content: ([FifthYearOption]?) -> Content
+
+    var body: some View {
+        let career = store.career
+        let request = visible && career?.hasFifthYearOptions == true
+            ? career.map { Request(career: $0.id, revision: revision) }
+            : nil
+        let options: [FifthYearOption]? = request == nil
+            ? [] : loaded.flatMap { $0.request == request ? $0.options : nil }
+
+        content(options)
+            .onReceive(store.$career.dropFirst()) { _ in
+                revision = UUID()
+                loaded = nil
+            }
+            .task(id: request) {
+                guard let career, let request, options == nil,
+                      let quotes = await LeagueHistoryReader.shared.fifthYearQuotes(in: career),
+                      !Task.isCancelled, store.career?.id == request.career,
+                      revision == request.revision else { return }
+                loaded = (request, quotes)
+            }
+    }
+}
 
 struct FifthYearOptionsRoom: View {
     var body: some View {
-        List { FifthYearOptionCards() }
-            .navigationTitle("Fifth-year options")
-            .navigationBarTitleDisplayMode(.inline)
-            .playerFiles()
+        WithFifthYearOptions(visible: true) { options in
+            List { FifthYearOptionCards(options: options) }
+                .navigationTitle("Fifth-year options")
+                .navigationBarTitleDisplayMode(.inline)
+                .playerFiles()
+        }
     }
 }
 
 /// One card for each first-round pick whose fifth-year option is due (#496): the price, what it locks in,
 /// the room it leaves, his playing time by season, and the decision.
 struct FifthYearOptionCards: View {
-    @EnvironmentObject private var store: FrontOffice
+    let options: [FifthYearOption]?
 
     var body: some View {
-        let options = store.career?.fifthYearOptions ?? []
-        if options.isEmpty {
-            Section { Text("There are no pending options.").foregroundStyle(.secondary) }
-        } else {
-            Section {
-                Text("A first-round pick's contract can be extended by one fully guaranteed year. The price is set by position and by what he has done: Basic, Playing time (he played most of the snaps), One Pro Bowl or Multiple Pro Bowls. An option you have not decided lapses when the season starts.")
-                    .font(.footnote).foregroundStyle(Color.secondary)
+        Section {
+            Text("A first-round pick's contract can be extended by one fully guaranteed year. The price is set by position and by what he has done: Basic, Playing time (he played most of the snaps), One Pro Bowl or Multiple Pro Bowls. An option you have not decided lapses when the season starts.")
+                .font(.footnote).foregroundStyle(Color.secondary)
+        }
+        if let options {
+            if options.isEmpty {
+                Section { Text("There are no pending options.").foregroundStyle(.secondary) }
+            } else {
+                ForEach(options) { option in FifthYearOptionSection(option: option) }
             }
-            ForEach(options) { option in FifthYearOptionSection(option: option) }
+        } else {
+            Section { ProgressView("Preparing fifth-year options…") }
         }
     }
 }

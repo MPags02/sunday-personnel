@@ -56,7 +56,7 @@ private struct SeasonStepSheet: View {
             StepFigure(label: "Opening roster", value: "\(team.players.count) / 53", tone: team.players.count == 53 ? .good : .alert),
             StepFigure(label: "Holdouts", value: holdouts == 0 ? "None" : "\(holdouts), report for Week 1", tone: holdouts == 0 ? .plain : .alert),
         ]
-        let options = career.fifthYearOptions.count
+        let options = career.fifthYearOptionCount
         if options > 0 {
             figures.append(StepFigure(label: "Fifth-year options", value: "\(options) undecided, lapse now", tone: .alert))
         }
@@ -605,8 +605,8 @@ struct ClubTabs: View {
         default:
             EmptyView()
         }
-        if !career.fifthYearOptions.isEmpty {
-            let undecided = career.fifthYearOptions.count
+        let undecided = career.fifthYearOptionCount
+        if undecided > 0 {
             deskLink(DeskRow(symbol: "calendar.badge.plus", title: "Review fifth-year options",
                              detail: "\(undecided) undecided · \(undecided == 1 ? "lapses" : "lapse") when the season starts",
                              action: "Review", urgent: market.phase == .camp, spoken: "Review fifth-year options")) { FifthYearOptionsRoom() }

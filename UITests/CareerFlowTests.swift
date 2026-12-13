@@ -108,12 +108,14 @@ final class CareerFlowTests: XCTestCase {
                                  file: file, line: line)
     }
 
-    /// Scrolls in small held drags until `top` clears the navigation bar and `bottom` clears the tab bar.
+    /// Scrolls in small held drags until the rows clear the navigation bar and the bottom bar.
     /// Each drag ends with a hold so the list does not coast, and each step is measured on the device in use,
     /// so the check holds on any screen size and any runner speed.
-    private func revealBetweenBars(top: XCUIElement, bottom: XCUIElement, in app: XCUIApplication) {
+    private func revealBetweenBars(top: XCUIElement, bottom: XCUIElement, in app: XCUIApplication,
+                                   above lowerBar: XCUIElement? = nil) {
         for _ in 0..<8 {
-            let ceiling = app.navigationBars.firstMatch.frame.maxY, floor = app.tabBars.firstMatch.frame.minY
+            let ceiling = app.navigationBars.firstMatch.frame.maxY
+            let floor = (lowerBar ?? app.tabBars.firstMatch).frame.minY
             let below = bottom.exists ? bottom.frame.maxY - floor : app.frame.height * 0.3
             let above = top.exists ? ceiling - top.frame.minY : 0
             if below <= 0 && above <= 0 { return }
@@ -885,6 +887,26 @@ final class CareerFlowTests: XCTestCase {
             XCTAssertTrue(pick.isHittable)
             XCTAssertTrue(app.frame.contains(pick.frame))
             if selections == 0 {
+                let draftLabel = pick.label
+                let pin = app.buttons["pin-prospect"]
+                XCTAssertEqual(pin.label, "Pin to board")
+                tap(pin, app: app)
+                awaitIdle(app)
+                XCTAssertEqual(pin.label, "Remove pin")
+                tap(app.buttons["Back to board"], app: app)
+
+                let recommendation = app.buttons["top-of-board"]
+                let name = String(draftLabel.dropFirst("Draft ".count))
+                let refreshed = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Top pin:", name)
+                XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: refreshed, object: recommendation)],
+                                              timeout: 10), .completed)
+                tap(recommendation, app: app)
+                XCTAssertTrue(report.waitForExistence(timeout: 10))
+                XCTAssertEqual(pick.label, draftLabel)
+                tap(pin, app: app)
+                awaitIdle(app)
+                XCTAssertEqual(pin.label, "Pin to board")
+
                 capture("Draft decision", in: app)
                 let depth = app.buttons["prospect-position-depth"]
                 XCTAssertTrue(depth.isHittable)
@@ -985,7 +1007,25 @@ final class CareerFlowTests: XCTestCase {
             waitForBrightness(app, dark: appearance == "dark", "The draft board did not use \(appearance) appearance.")
             capture("Expanded draft board filters in \(appearance)", in: app)
 
-            tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch, app: app)
+            let firstProspect = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'prospect-'")).firstMatch
+            if appearance == "light" {
+                XCTAssertTrue(firstProspect.waitForExistence(timeout: 10))
+                let publicFirst = firstProspect.identifier
+                let order = app.buttons["board-order"]
+                for reading in ["Staff projection", "Potential"] {
+                    tap(order, app: app)
+                    tap(app.buttons[reading], app: app)
+                    XCTAssertEqual(order.value as? String, reading)
+                    let reviewed = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == YES AND label CONTAINS %@", "Overall ·"), object: firstProspect)
+                    XCTAssertEqual(XCTWaiter.wait(for: [reviewed], timeout: 15), .completed)
+                }
+                tap(order, app: app)
+                tap(app.buttons["Public board"], app: app)
+                XCTAssertTrue(firstProspect.waitForExistence(timeout: 10))
+                XCTAssertEqual(firstProspect.identifier, publicFirst)
+            }
+            tap(firstProspect, app: app)
             XCTAssertTrue(app.navigationBars["Scouting report"].waitForExistence(timeout: 10))
             let depth = app.buttons["prospect-position-depth"]
             tap(depth, app: app)
@@ -1002,8 +1042,18 @@ final class CareerFlowTests: XCTestCase {
             depth.tap()
             XCTAssertEqual(depth.value as? String, "Collapsed")
             XCTAssertFalse(supply.exists)
-            tap(evidence, app: app)
-            XCTAssertEqual(evidence.value as? String, "Expanded")
+
+            // The scouting sheet pins the Pin action below its scrollable report.
+            let pin = app.buttons["pin-prospect"]
+            XCTAssertTrue(pin.waitForExistence(timeout: 10))
+            revealBetweenBars(top: evidence, bottom: evidence, in: app, above: pin)
+            XCTAssertTrue(evidence.isHittable)
+            XCTAssertGreaterThanOrEqual(onPixelGrid(evidence.frame.minY), onPixelGrid(app.navigationBars.firstMatch.frame.maxY))
+            XCTAssertLessThanOrEqual(onPixelGrid(evidence.frame.maxY), onPixelGrid(pin.frame.minY))
+            evidence.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5)).tap()
+            let expanded = NSPredicate(format: "value == %@", "Expanded")
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: expanded, object: evidence)],
+                                          timeout: 10), .completed)
             app.terminate()
         }
     }

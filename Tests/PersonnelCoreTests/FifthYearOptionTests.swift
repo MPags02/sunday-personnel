@@ -47,6 +47,8 @@ final class FifthYearOptionTests: XCTestCase {
 
     func testExercisingAddsTheFixedOptionAndFullyGuaranteesBothYears() throws {
         var (career, club, player) = try qualifyingCareer()
+        XCTAssertTrue(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 1)
         let quote = try XCTUnwrap(career.fifthYearOptions.first)
         XCTAssertEqual(quote.tier, .oneProBowl)
         XCTAssertEqual(quote.draftSlot, 18)
@@ -63,6 +65,8 @@ final class FifthYearOptionTests: XCTestCase {
         XCTAssertEqual(after.committed(career.clubs[club], year: 1) - before.committed(career.clubs[club], year: 1), quote.salary)
         XCTAssertEqual(career.fifthYearDecision(for: player.id)?.outcome, .exercised)
         XCTAssertTrue(career.fifthYearOptions.isEmpty)
+        XCTAssertFalse(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 0)
         XCTAssertThrowsError(try career.decideFifthYearOption(for: player.id, exercise: true))
         let restored = try PropertyListDecoder().decode(Career.self, from: PropertyListEncoder().encode(career))
         XCTAssertEqual(restored.fifthYearDecision(for: player.id), career.fifthYearDecision(for: player.id))
@@ -76,6 +80,8 @@ final class FifthYearOptionTests: XCTestCase {
         career.rookieOptionSnaps = nil
         career.honorRolls = nil
         XCTAssertNil(career.fifthYearDecision(for: player.id))
+        XCTAssertTrue(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 1)
         let quote = try XCTUnwrap(career.fifthYearOptions.first)
         XCTAssertEqual(quote.tier, .basic)
         XCTAssertTrue(quote.seasons.allSatisfy { $0.snaps == nil && $0.clubPlays == nil })
@@ -83,11 +89,15 @@ final class FifthYearOptionTests: XCTestCase {
         try career.decideFifthYearOption(for: player.id, exercise: false)
         XCTAssertEqual(career.market?.contracts[player.id], original)
         XCTAssertEqual(career.fifthYearDecision(for: player.id)?.outcome, .declined)
+        XCTAssertFalse(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 0)
     }
 
     func testFutureCapShortfallLeavesTheOptionOpenUntilTheOffseasonEnds() throws {
         var (career, club, player) = try qualifyingCareer()
         career.market?.dead[club] = [0, LeagueMarket.standardCap]
+        XCTAssertTrue(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 1)
         XCTAssertFalse(try XCTUnwrap(career.fifthYearOptions.first).canExercise)
         let before = career.market?.contracts[player.id]
         XCTAssertThrowsError(try career.decideFifthYearOption(for: player.id, exercise: true)) {
@@ -96,6 +106,8 @@ final class FifthYearOptionTests: XCTestCase {
         XCTAssertNil(career.fifthYearDecision(for: player.id))
         career.expireFifthYearOptions()
         XCTAssertEqual(career.fifthYearDecision(for: player.id)?.outcome, .expired)
+        XCTAssertFalse(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 0)
         XCTAssertEqual(career.market?.contracts[player.id], before)
     }
 
@@ -117,9 +129,58 @@ final class FifthYearOptionTests: XCTestCase {
         career.clubs[club].players.removeAll { $0.id == player.id }
         career.market?.reserves = ReserveLists()
         career.market?.reserves?.injured[club] = [player]
+        XCTAssertTrue(career.hasFifthYearOptions)
+        XCTAssertEqual(career.fifthYearOptionCount, 1)
+        XCTAssertEqual(career.fifthYearOptions.map(\.id), [player.id])
         var next = GameRecord(homeID: club, awayID: opponent)
         next.append(game.events[1])
         career.recordRookieOptionSnaps(next, tracking: [player.id])
         XCTAssertEqual(career.rookieOptionSnaps?[player.id]?[career.year], RookieOptionSnaps(snaps: 1, clubPlays: 3))
+    }
+
+    func testWeeklyTrackingUsesTheSameEligibilityWithSmallAndLargeArchives() throws {
+        var (career, _, player) = try qualifyingCareer()
+        var archive = try XCTUnwrap(career.draftArchive)
+        let drafted = try XCTUnwrap(archive[player.id])
+        var contracts = try XCTUnwrap(career.market?.contracts)
+        let deal = try XCTUnwrap(contracts[player.id])
+
+        func prospect(_ id: Int, slot: Int = 18, classYear: Int?) -> Prospect {
+            var file = drafted
+            file.athlete.id = id
+            file.draftSlot = slot
+            file.collegeClassYear = classYear
+            return file
+        }
+
+        var legacy = prospect(100_000, slot: 32, classYear: nil)
+        legacy.selectionProjection = DraftRoleProjection(year: career.year, low: 70, high: 80, role: "Runner")
+        archive[legacy.id] = legacy
+        var expired = deal
+        expired.salaries = []
+        contracts[legacy.id] = expired
+
+        let secondRound = prospect(100_001, slot: 33, classYear: career.year)
+        let veteran = prospect(100_002, classYear: career.year - 3)
+        let unsigned = prospect(100_003, slot: 1, classYear: career.year - 1)
+        for file in [secondRound, veteran, unsigned] {
+            archive[file.id] = file
+        }
+        contracts[secondRound.id] = deal
+        contracts[veteran.id] = deal
+        contracts[unsigned.id] = nil
+        career.market?.contracts = contracts
+        career.draftArchive = archive
+
+        let expected: Set<Int> = [player.id, legacy.id]
+        XCTAssertLessThan(archive.count, contracts.count)
+        XCTAssertEqual(career.rookieOptionPlayersToTrack(), expected)
+
+        for id in 110_000..<(110_000 + contracts.count) {
+            archive[id] = prospect(id, classYear: career.year - 4)
+        }
+        career.draftArchive = archive
+        XCTAssertGreaterThan(archive.count, contracts.count)
+        XCTAssertEqual(career.rookieOptionPlayersToTrack(), expected)
     }
 }
