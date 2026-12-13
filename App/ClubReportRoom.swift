@@ -177,12 +177,14 @@ struct ClubReportRoom: View {
     // MARK: Games
 
     @ViewBuilder private func games(table: [TeamStanding]) -> some View {
+        let fixtures = career.regularSeason(of: club)
+        let films = career.archivedGames(for: fixtures)
         DeskColumns(leading: "Wk   Opponent", trailing: [("Rec", 44), ("Result", 70)])
-        ForEach(career.regularSeason(of: club)) { fixture in
+        ForEach(fixtures) { fixture in
             let rival = fixture.home == club ? fixture.away : fixture.home
             let row = FixtureLine(career: career, fixture: fixture, club: club, rivalRecord: table[rival].label,
                                   highlighted: rival == career.userClub)
-            if let film = career.archivedGame(for: fixture) {
+            if let film = films[fixture.id] {
                 NavigationLink { ArchivedGameRoom(game: career, entry: film) } label: { row }.buttonStyle(.plain)
             } else if !fixture.played, linksToBrief, let user = career.userClub, rival == user {
                 NavigationLink { MatchupDesk(game: career, club: user, opponent: club, linksToReport: false) } label: { row }
