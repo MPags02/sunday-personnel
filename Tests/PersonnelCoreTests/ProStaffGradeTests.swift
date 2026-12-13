@@ -362,7 +362,12 @@ final class ProStaffGradeTests: XCTestCase {
         game.market?.phase = .camp
         let expected = "2027 preseason · 14 punts · 41.1 net avg · 3 inside the 20"
         XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
-        XCTAssertEqual(game.proScoutingReport(for: player, observer: (club + 1) % 32).film, expected)
+        let rival = (club + 1) % game.clubs.count
+        let rivalReport = game.proScoutingReport(for: player, observer: rival)
+        XCTAssertEqual(rivalReport.film, expected)
+        XCTAssertFalse(rivalReport.known)
+        XCTAssertEqual(game.marketLine(for: player, observer: rival).range, rivalReport.range)
+        XCTAssertEqual(game.marketLine(for: player, observer: club).range, String(player.grade))
         game.year += 1
         game.market?.phase = .season
         XCTAssertEqual(game.exhibitionWorkIfOnlyGameFilm(for: player), expected)
@@ -375,6 +380,8 @@ final class ProStaffGradeTests: XCTestCase {
         game.market?.lastSeason[player.id] = nil
         game.playerHistory = [player.id: [PlayerSeason(year: 2024, club: club, line: pro, position: .p)]]
         XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player))
+        XCTAssertEqual(game.marketLine(for: player, observer: rival).range,
+                       game.proScoutingReport(for: player, observer: rival).range)
         game.playerHistory = [:]
         game.market?.phase = .retention
         XCTAssertNil(game.exhibitionWorkIfOnlyGameFilm(for: player), "An undated old camp cannot become next year's sample.")

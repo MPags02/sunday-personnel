@@ -320,7 +320,11 @@ public extension Career {
     /// Existing callers may still pass their market state.
     /// The position, name and scouted range used to scan a list of possible signings.
     func marketLine(for player: Athlete, observer: Int) -> MarketLine {
-        MarketLine(position: player.position, name: player.name, range: proScoutingReport(for: player, observer: observer).range)
+        // An overall-only label needs the report's range but none of its film headlines.
+        let range = rosterKnowledge(of: player.id, club: observer) != nil
+            ? String(player.grade)
+            : unfamiliarPlayerReport(for: player, observer: observer).range
+        return MarketLine(position: player.position, name: player.name, range: range)
     }
 
     /// A name with the rating shown on this observer's player card. Statistics and play-by-play use the name alone.
