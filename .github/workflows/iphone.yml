@@ -14,6 +14,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.REVIEW }}
+      - name: Pin the reviewed result verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          verifier=80e5c5b6c8917c1bc69c9a427fba65120fadb2d1
+          git fetch --no-tags --depth=1 origin "$verifier"
+          git show "$verifier:.github/scripts/iphone-test-shard.py" > "$RUNNER_TEMP/verify-game-log.py"
+          test "$(git hash-object "$RUNNER_TEMP/verify-game-log.py")" = 1110c1c4bedb78eb31e1cd3fcdad974a03aa0129
       - name: Open player and leader game logs and switch recorded seasons
         shell: bash
         run: |
@@ -45,5 +53,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/GameLog.xcresult" |
-            python3 .github/scripts/iphone-test-shard.py verify "$RUNNER_TEMP/GameLogTests.txt"
+          xcrun xcresulttool get test-results tests --schema-version 0.1.0 --path "$RUNNER_TEMP/GameLog.xcresult" \
+            > "$RUNNER_TEMP/GameLogTestResults.json"
+          python3 "$RUNNER_TEMP/verify-game-log.py" verify "$RUNNER_TEMP/GameLogTests.txt" < "$RUNNER_TEMP/GameLogTestResults.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-log-iphone-results
+          path: ${{ runner.temp }}/GameLogTestResults.json
+          if-no-files-found: ignore
+          retention-days: 3
