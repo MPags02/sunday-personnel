@@ -8,7 +8,7 @@ struct CutdownRoom: View {
     @State private var approved = false
     @State private var group: CampPlayer.Decision?
 
-    private static let columns = [MoveColumn("Cap hit"), MoveColumn("If cut")]
+    private static let columns = [MoveColumn("Cap hit"), MoveColumn("Dead if cut", 72)]
 
     var body: some View {
         let career = store.career
