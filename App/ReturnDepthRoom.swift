@@ -17,7 +17,7 @@ struct ReturnDepthRoom: View {
                     Picker("Return job", selection: $duty) {
                         ForEach(ReturnDuty.allCases, id: \.self) { job in Text(job.title).tag(job) }
                     }.pickerStyle(.segmented)
-                    LabeledContent("\(duty.rawValue)1", value: career.returnDepthSelection(duty, for: club))
+                    SheetFact(label: "\(duty.rawValue)1", value: career.returnDepthSelection(duty, for: club), strong: true)
                         .accessibilityIdentifier("current-returner")
                     if career.clubs[club].returnerID(for: duty) != nil {
                         Button("Let coach select") { assign(nil, for: duty) }
