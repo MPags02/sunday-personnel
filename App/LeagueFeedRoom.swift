@@ -700,10 +700,14 @@ private enum WireRetiredSort: String, CaseIterable {
     }
 }
 
+private struct WireRetiredFile {
+    let index: Int
+    let club: String
+}
+
 private struct WireRetiredData {
     let lines: [RetiredCareerLine]
-    let athletes: [Int: Athlete]
-    let clubs: [Int: String]
+    let files: [Int: WireRetiredFile]
 }
 
 extension LeagueHistoryReader {
@@ -711,12 +715,12 @@ extension LeagueHistoryReader {
         guard let lines = try? game.retiredCareers(checkingCancellation: Task.checkCancellation), !Task.isCancelled else {
             return nil
         }
-        var athletes: [Int: Athlete] = [:], clubs: [Int: String] = [:]
-        for retiree in game.retirees ?? [] {
-            athletes[retiree.id] = retiree.athlete
-            clubs[retiree.id] = game.retirementClub(retiree)
+        var files: [Int: WireRetiredFile] = [:]
+        for (index, retiree) in (game.retirees ?? []).enumerated() {
+            guard !Task.isCancelled else { return nil }
+            files[retiree.id] = WireRetiredFile(index: index, club: game.retirementClub(retiree))
         }
-        return WireRetiredData(lines: lines, athletes: athletes, clubs: clubs)
+        return WireRetiredData(lines: lines, files: files)
     }
 }
 
@@ -735,7 +739,7 @@ private struct WireRetiredTab: View {
         let rows = (data?.lines ?? []).filter { line in
             if ownClub, line.club != career.userClub { return false }
             if hallOnly, line.hallOfFame == nil { return false }
-            let club = data?.clubs[line.player] ?? ""
+            let club = data?.files[line.player]?.club ?? ""
             return terms.allSatisfy { term in
                 line.name.localizedStandardContains(term) || line.position.rawValue.localizedStandardContains(term)
                     || club.localizedStandardContains(term) || String(line.year).localizedStandardContains(term)
@@ -821,8 +825,9 @@ private struct WireRetiredTab: View {
                 .frame(width: WireRetiredSort.stat.width, alignment: .trailing)
         }
         .frame(minHeight: 44)
-        if let athlete = data?.athletes[line.player] {
-            NavigationLink { AthleteCard(athlete: athlete, line: nil) } label: { label }
+        if let index = data?.files[line.player]?.index, let retirees = career.retirees,
+           retirees.indices.contains(index), retirees[index].id == line.player {
+            NavigationLink { AthleteCard(athlete: retirees[index].athlete, line: nil) } label: { label }
                 .accessibilityIdentifier("retired-player-\(line.player)")
         } else {
             // No card on file: his career sheet from the record (#500).
