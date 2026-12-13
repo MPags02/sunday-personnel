@@ -2,6 +2,74 @@ import XCTest
 @testable import PersonnelCore
 
 final class RivalTradeDeskTests: XCTestCase {
+    func testOffseasonFundingPreviewMatchesPostedRosterAndRookieCharges() throws {
+        var game = Career(seed: 56_739)
+        let user = game.openings[0]
+        try game.acceptJob(user)
+        let buyer = (user + 1) % game.clubs.count, seller = (user + 2) % game.clubs.count
+        let sent = try XCTUnwrap(game.clubs[buyer].depth(at: .s).first)
+        let incoming = try XCTUnwrap(game.clubs[seller].depth(at: .ot).first)
+        game.market?.bonusProration = [
+            sent.id: BonusProration(club: buyer, charges: [200, 400, 600]),
+            incoming.id: BonusProration(club: seller, charges: [300, 700]),
+        ]
+        game.market?.extensions[incoming.id] = try Deal(annual: 9_000, years: 2, guaranteed: 8_000, shape: .back)
+        let year = game.year + 1
+        let rights = try XCTUnwrap(game.pickRights).filter { $0.year == year }.sorted {
+            ($0.round, $0.original) < ($1.round, $1.original)
+        }
+        let buyerPick = try XCTUnwrap(rights.dropFirst().first { $0.owner == buyer && $0.round == 1 })
+        let sellerPick = try XCTUnwrap(rights.first { $0.owner == seller && $0.round == 6 })
+        let options: [(TradeAssets, TradeAssets)] = [
+            (.init(picks: [buyerPick.id]), .init(picks: [sellerPick.id])),
+            (.init(players: [sent.id]), .init(players: [incoming.id])),
+            (.init(picks: [buyerPick.id]), .init(players: [incoming.id], picks: [sellerPick.id])),
+        ]
+        for (phase, priced) in [(LeaguePhase.retention, false), (.freeAgency, true), (.camp, true)] {
+            game.market?.phase = phase
+            game.draft = DraftOffice(year: year, board: [])
+            game.draft?.order = priced ? rights : []
+            game.draft?.cursor = priced ? 1 : 0
+            for (offer, want) in options {
+                let proposal = TradeProposal(id: 97, buyer: buyer, seller: seller, offered: offer, wanted: want,
+                                             year: game.year, week: game.week)
+                let original = game
+                let preview = try XCTUnwrap(game.offseasonTradeFloorRooms(after: proposal))
+                var posted = game
+                posted.transferAssets(proposal)
+                let buyerBefore = try XCTUnwrap(game.saleFloorRoom(buyer))
+                let sellerBefore = try XCTUnwrap(game.saleFloorRoom(seller))
+                XCTAssertEqual(preview.buyer, try XCTUnwrap(posted.saleFloorRoom(buyer)))
+                XCTAssertEqual(preview.seller, try XCTUnwrap(posted.saleFloorRoom(seller)))
+                XCTAssertEqual(game.offseasonFloorsHold(after: proposal),
+                               preview.buyer >= min(0, buyerBefore) && preview.seller >= min(0, sellerBefore))
+                XCTAssertEqual(game, original)
+            }
+        }
+    }
+
+    func testTradeCannotReduceACapTightClubsOffseasonFunding() throws {
+        var game = Career(seed: 114)
+        let buyer = 0, seller = 1
+        let incoming = try XCTUnwrap(game.clubs[seller].depth(at: .qb).first)
+        let pick = try XCTUnwrap(game.availablePicks(buyer).first { $0.year == game.year + 2 })
+        game.market?.contracts[incoming.id] = try Deal(annual: 28_000, years: 3, guaranteed: 20_000, shape: .even)
+        game.market?.phase = .camp
+        let room = try XCTUnwrap(game.saleFloorRoom(buyer))
+        var dead = game.market?.dead[buyer] ?? []
+        if dead.isEmpty { dead = [0] }
+        dead[0] += room
+        game.market?.dead[buyer] = dead
+        XCTAssertEqual(game.saleFloorRoom(buyer), 0)
+        let proposal = TradeProposal(id: 42, buyer: buyer, seller: seller, offered: .init(picks: [pick.id]),
+                                     wanted: .init(players: [incoming.id]), year: game.year, week: game.week)
+        XCTAssertLessThan(try XCTUnwrap(game.offseasonTradeFloorRooms(after: proposal)).buyer, 0)
+        XCTAssertFalse(game.offseasonFloorsHold(after: proposal))
+        game.market?.phase = .season
+        XCTAssertNil(game.offseasonTradeFloorRooms(after: proposal))
+        XCTAssertTrue(game.offseasonFloorsHold(after: proposal))
+    }
+
     private func shortAtTackle(_ sample: Int = 1) throws -> (Career, Int, Int) {
         var game = Career(seed: UInt64(35_500 + sample))
         let user = game.openings[sample % 3]
