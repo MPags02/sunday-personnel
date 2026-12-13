@@ -43,14 +43,22 @@ struct HistoricalPlayoffsRoom: View {
             return query.isEmpty || label.localizedCaseInsensitiveContains(query)
         }
         List {
-            if results.count < 13 { Text("\(results.count) of 13 playoff results on file").foregroundStyle(.secondary) }
+            if results.count < 13 {
+                SheetNote(tag: "Incomplete", text: "\(results.count) of 13 playoff results on file")
+            }
             if visible.isEmpty { ContentUnavailableView.search(text: query) }
             ForEach(visible) { item in
                 let result = item.result
-                let label = VStack(alignment: .leading) {
-                    Text(Career.weekName(result.week)).font(.caption).foregroundStyle(.secondary)
-                    Text("\(game.clubs[result.away].name) \(result.awayPoints) at \(game.clubs[result.home].name) \(result.homePoints)")
+                // Each game as the Office shows a score: crest, club and points, the winner in bold.
+                let label = VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: Career.weekName(result.week).uppercased()).font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.secondary)
+                    DeskScore(away: result.away, home: result.home, awayName: game.clubs[result.away].name,
+                              homeName: game.clubs[result.home].name, awayPoints: result.awayPoints,
+                              homePoints: result.homePoints)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(Career.weekName(result.week)), \(game.clubs[result.away].name) \(result.awayPoints) at \(game.clubs[result.home].name) \(result.homePoints)"))
                 switch item {
                 case .film(let entry):
                     NavigationLink { ArchivedGameRoom(game: game, entry: entry) } label: { label }
