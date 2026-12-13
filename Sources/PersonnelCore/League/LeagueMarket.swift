@@ -308,20 +308,23 @@ public struct LeagueMarket: Codable, Equatable {
         capRollover = CapRollover(fromYear: year, clubAmounts: unused)
     }
 
-    public func committed(_ club: GameClub, year: Int = 0) -> Int {
+    /// `everyContract` counts each camp contract in full, for arithmetic that removes players one at a time.
+    public func committed(_ club: GameClub, year: Int = 0, everyContract: Bool = false) -> Int {
         let charges = dead[club.id] ?? []
         let deadCap = charges.indices.contains(year) ? charges[year] : 0
         let retained = (reserves?.practice[club.id] ?? []) + (reserves?.injured[club.id] ?? [])
         let earned = year == 0 ? (developmentalPayEarned?[club.id] ?? 0) : 0
         let activeEarned = year == 0 ? (activePayroll?.total(for: club.id) ?? 0) : 0
-        return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
-            + (club.players + retained).reduce(0) { sum, p in
+        func number(_ p: Athlete) -> Int {
             let term = contracts[p.id]?.salaries ?? []
-            if term.indices.contains(year) { return sum + term[year] }
+            if term.indices.contains(year) { return term[year] }
             let extensionYear = year - term.count
             let later = extensions[p.id]?.salaries ?? []
-            return sum + (later.indices.contains(extensionYear) ? later[extensionYear] : 0)
+            return later.indices.contains(extensionYear) ? later[extensionYear] : 0
         }
+        let active = club.players.map(number)
+        return deadCap + earned + activeEarned + scheduledBonuses(for: club.id, year: year)
+            + (everyContract ? active.reduce(0, +) : campCapNumbers(active)) + retained.reduce(0) { $0 + number($1) }
     }
 
     func expiringPlayers(on team: GameClub) -> [Athlete] {
