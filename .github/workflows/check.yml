@@ -114,9 +114,11 @@ jobs:
           python3 -B "$study/instrument.py" "$scratch/$file" "$scratch/settlement.swift"
           swiftc -O -whole-module-optimization -swift-version 5 \
             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$study/Probe.swift" -o "$scratch/measure"
-          args=()
-          if [[ "$OPENING_ONLY" == true ]]; then args+=(--opening-only); fi
-          "$scratch/measure" "${args[@]}" > "$RUNNER_TEMP/offseason-trade-funding.json"
+          if [[ "$OPENING_ONLY" == true ]]; then
+            "$scratch/measure" --opening-only
+          else
+            "$scratch/measure"
+          fi > "$RUNNER_TEMP/offseason-trade-funding.json"
           python3 -B - "$RUNNER_TEMP/offseason-trade-funding.json" "$OPENING_ONLY" <<'PY' | tee "$GITHUB_STEP_SUMMARY"
           from collections import defaultdict
           from pathlib import Path
