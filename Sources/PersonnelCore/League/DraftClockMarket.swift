@@ -23,9 +23,10 @@ struct DraftClockMarket {
     let prices: [Int: Double]
     let unit: Double
     var rooms: [Int: [Int: Double]] = [:]
-    private var veteransByClub: [Int: [Position: Int]] = [:]
+    private(set) var veteransByClub: [Int: [Position: Int]]
 
-    init(game: Career) {
+    init(game: Career, veteransByClub: [Int: [Position: Int]] = [:]) {
+        self.veteransByClub = veteransByClub
         prices = Dictionary((game.pickRights ?? []).map { ($0.id, game.livePickPrice($0)) }, uniquingKeysWith: { first, _ in first })
         let capScale = Double(game.market?.cap ?? LeagueMarket.standardCap) / Double(LeagueMarket.standardCap)
         unit = 29_000 * capScale
@@ -195,6 +196,28 @@ struct DraftClockMarket {
         return packages.sorted {
             if $0.ids.count != $1.ids.count { return $0.ids.count < $1.ids.count }
             return $0.cost == $1.cost ? $0.ids.lexicographicallyPrecedes($1.ids) : $0.cost < $1.cost
+        }
+    }
+}
+
+/// Reuses the veteran alternatives between saved steps of one visible draft.
+final class DraftPickSession: @unchecked Sendable {
+    private let lock = NSLock()
+    private var previous: (career: Career, veterans: [Int: [Position: Int]])?
+
+    func advance(_ career: inout Career) throws {
+        try lock.withLock {
+            // A failed save, a different career or another edit starts the next step with fresh quotes.
+            var veterans: [Int: [Position: Int]] = [:]
+            if let previous, previous.career.id == career.id,
+               previous.career.draft?.cursor == career.draft?.cursor, previous.career == career {
+                veterans = previous.veterans
+            }
+            previous = nil
+            try career.advanceDraftOnePick(reusing: &veterans)
+            if career.market?.phase == .draft {
+                previous = (career, veterans)
+            }
         }
     }
 }
