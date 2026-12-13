@@ -156,22 +156,23 @@ struct ReleaseSheet: View {
                    let quote = career.releaseQuote(for: playerID) {
                     Section {
                         MarketLineText(line: career.marketLine(for: player, observer: club))
-                        LabeledContent("Salary this season", value: money(quote.salary))
-                            .accessibilityIdentifier("release-salary")
-                        LabeledContent("Guaranteed money owed", value: money(quote.guaranteed))
-                            .accessibilityIdentifier("release-guaranteed")
+                        FileTiles(tiles: [
+                            FileTile(label: "Salary this season", value: money(quote.salary), identifier: "release-salary"),
+                            FileTile(label: "Guaranteed owed", value: money(quote.guaranteed), identifier: "release-guaranteed"),
+                        ])
                     }
                     Section("If you release him") {
                         FigureTable(columns: ["Year", "Dead cap", "Cap savings"], rows: quote.years.map {
                             [String($0.year), money($0.deadCap), money($0.savings)]
                         })
                         .accessibilityIdentifier("release-cap-years")
-                        LabeledContent("Cap room now", value: money(quote.capRoomNow))
-                        LabeledContent("Cap room after release", value: money(quote.capRoomAfter))
+                        SheetFact(label: "Cap room now", value: money(quote.capRoomNow))
+                        SheetFact(label: "Cap room after release", value: money(quote.capRoomAfter), strong: true,
+                                  alert: quote.capRoomAfter < 0)
                             .accessibilityIdentifier("release-room-after")
                         if quote.waivers {
-                            Text("He goes on waivers first. If another club claims him, it takes over his contract and the dead cap comes off your books.")
-                                .font(.subheadline)
+                            SheetNote(tag: "Waivers", tone: .info,
+                                      text: "He goes on waivers first. If another club claims him, it takes over his contract and the dead cap comes off your books.")
                         }
                     }
                     Section {
