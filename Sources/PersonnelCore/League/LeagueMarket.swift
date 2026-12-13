@@ -147,6 +147,10 @@ public struct LeagueMarket: Codable, Equatable {
     /// and training camp (#9, #10).
     static let seasonOpeningStage = springMarketRounds + 3
 
+    /// Free agents take offers from the opening of free agency through the season, the draft included (#547).
+    /// An offer made during the draft settles when the GM asks for the answer, and no later than the draft's last pick.
+    public var takesOffers: Bool { [.season, .freeAgency, .draft, .camp].contains(phase) }
+
     /// Each period of free agency an unsigned player passes lowers his ask by the same step: every spring round,
     /// then the draft, then camp. A player released in season starts fresh.
     var askStage: Int {
@@ -948,7 +952,7 @@ public extension Career {
         guard let id = userClub, var m = market, let p = m.freeAgents.first(where: { $0.id == playerID }) else {
             throw DealError.notEligible
         }
-        guard [.season,.freeAgency,.camp].contains(m.phase) else { throw DealError.wrongPhase }
+        guard m.takesOffers else { throw DealError.wrongPhase }
         if let term = initialRookieTerm(for: p, club: id), term != deal.years { throw DealError.rookieTerm }
         let opening = try signingOpening(in: m, club: clubs[id], for: p, releasing: releasing)
         let deal = try deal.starting(in: regularSigningWeek, guaranteeIsCash: true)
@@ -999,12 +1003,16 @@ public extension Career {
     /// reached each player during the round, and the copy's market is left unsaved.
     internal mutating func resolveMarketRound(settlingWaivers: Bool, automaticCampRecruitment: Bool = false,
                                               roundBidders: (([Int: Set<Int>]) -> Void)? = nil) throws {
-        guard let phase = market?.phase, [.freeAgency,.season,.camp].contains(phase) else { throw DealError.wrongPhase }
+        guard market?.takesOffers == true else { throw DealError.wrongPhase }
         if settlingWaivers { settleWaivers() }
         let user = userClub
-        guard var m = market, [.freeAgency,.season,.camp].contains(m.phase) else {
+        guard var m = market, m.takesOffers else {
             throw DealError.wrongPhase
         }
+        // Clubs do their own veteran shopping once the draft is over. While it runs, the only players in play are
+        // the ones the GM has bid on, and a rival with a job for one of them can still answer his offer (#547).
+        let draftWeek = m.phase == .draft
+        if draftWeek && m.offers.isEmpty { return }
         let freeAgency = m.phase == .freeAgency
         let rookies = campRookieIDs(in: m)
         let exhibition = completedPreseasonGames + 1
@@ -1014,7 +1022,7 @@ public extension Career {
         let holdOffers = automaticCampRecruitment && rookies.isDisjoint(with: requested)
         let pool = automaticCampRecruitment ? m.freeAgents.filter {
             rookies.contains($0.id) || (!holdOffers && requested.contains($0.id))
-        } : m.freeAgents
+        } : draftWeek ? m.freeAgents.filter { requested.contains($0.id) } : m.freeAgents
         let priority = LeagueMarket.neutralListing(pool)
         let limit = m.phase == .season ? 53 : 90
         let regular = m.phase == .camp ? priority.filter { !rookies.contains($0.id) } : priority

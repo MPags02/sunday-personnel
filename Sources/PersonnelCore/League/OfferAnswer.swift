@@ -121,6 +121,7 @@ public extension Career {
         switch m.phase {
         case .season: current = newest.phase == .season && newest.week >= week - 1
         case .freeAgency: current = newest.phase == .freeAgency && newest.round >= m.round - 1
+        case .draft: current = newest.phase == .draft
         case .camp: current = newest.phase == .camp
         default: current = false
         }
@@ -227,7 +228,7 @@ extension Career {
             }
         case .waiting:
             answer.verdict = .pending
-            let next = m.phase == .freeAgency ? "next round" : "next week"
+            let next = m.phase == .freeAgency ? "next round" : m.phase == .draft ? "before the draft ends" : "next week"
             let rival = review.interestedClub.flatMap { clubs.indices.contains($0) ? clubs[$0].name : nil } ?? "Another club"
             answer.reasons = ["Your offer meets his ask, but \(rival) has asked him about a starting job.",
                               "He is waiting to hear their terms. Offer again \(next) to stay in it."]

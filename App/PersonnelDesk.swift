@@ -418,7 +418,7 @@ private struct PersonnelOffers: View {
                             }
                         }
                     }
-                    if [.season, .camp].contains(m.phase) {
+                    if [.season, .draft, .camp].contains(m.phase) {
                         Button("Resolve outstanding offers") { store.edit(feedback: .signing) { try $0.resolveMarketRound() } }
                     }
                 }

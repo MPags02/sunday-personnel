@@ -497,10 +497,10 @@ struct DealEditor: View {
     @State private var shownAnswer: OfferAnswer?
     private enum Sent { case forAnswer, forRound }
 
-    /// In season and at camp nothing else is waiting on the offer, so he answers at once (#499). A spring offer
-    /// waits for the bidding round, when every club's offers are weighed together.
+    /// In season, during the draft and at camp nothing else is waiting on the offer, so he answers at once
+    /// (#499, #547). A spring offer waits for the bidding round, when every club's offers are weighed together.
     private func answersAtOnce(_ market: LeagueMarket) -> Bool {
-        !extending && [.season, .camp].contains(market.phase)
+        !extending && [.season, .draft, .camp].contains(market.phase)
     }
 
     /// Loads one change that would have met his ask into the terms being edited.
@@ -850,6 +850,12 @@ struct DealEditor: View {
                   .accessibilityIdentifier("offer-submitted")
               Text("He answers when bidding round \(market.round) is resolved.")
                   .font(.caption).foregroundStyle(Color.secondary)
+          }
+          // During the draft the offer form works as it does at camp. Say when he answers (#547).
+          if market.phase == .draft, !extending {
+              Text("He answers as soon as you submit. Other clubs wait until after the draft to shop, but one with a job for him can still outbid you.")
+                  .font(.caption).foregroundStyle(Color.secondary)
+                  .accessibilityIdentifier("draft-offer-rule")
           }
           // The terms stay in view beside the button while the form scrolls.
           if let blocked, initialized {
