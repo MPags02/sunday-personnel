@@ -143,3 +143,50 @@ case "verify-profile-rollover":
 case "compare":
 ''',
 )])
+
+# The sampler is only enabled by its dedicated runner command.
+patch(league / "CareerDisk.swift", [
+    ("            let playerArchive = packed.historyArchive",
+     '            RetiredSavePhases.mark("filed histories")\n            let playerArchive = packed.historyArchive'),
+    ("            var vaultPage: CareerArchivePage?\n",
+     '            RetiredSavePhases.mark("vault split")\n            var vaultPage: CareerArchivePage?\n'),
+    ("                vaultPage = page\n", "                RetiredSavePhases.cachedVault()\n                vaultPage = page\n"),
+    ("            if let records = playerArchive.active,",
+     '            RetiredSavePhases.mark("vault reuse check")\n            if let records = playerArchive.active,'),
+    ("                if let cached, cached.records == records {\n                    archived = cached",
+     "                if let cached, cached.records == records {\n                    RetiredSavePhases.cachedPlayerPages()\n                    archived = cached"),
+    ("                if vaultPage == nil, !vault.isEmpty {",
+     '                RetiredSavePhases.mark("active history pages")\n                if vaultPage == nil, !vault.isEmpty {'),
+    ("                let retired = playerArchive.filed",
+     '                RetiredSavePhases.mark("vault encoding")\n                let retired = playerArchive.filed'),
+    ("                        retiredPage = page\n", "                        RetiredSavePhases.cachedRetiredHistory()\n                        retiredPage = page\n"),
+    ("                let expandedPages = Dictionary", '                RetiredSavePhases.mark("retired history page")\n                let expandedPages = Dictionary'),
+    ("            let data = try encoder.encode(envelope)\n            try write(data, career: career, history: history)",
+     '            RetiredSavePhases.mark("live plist and envelope assembly")\n'
+     '            let data = try encoder.encode(envelope)\n'
+     '            RetiredSavePhases.mark("envelope plist encoding")\n'
+     '            try write(data, career: career, history: history)'),
+    ("        if let prior {\n            // A file that still matches",
+     '        RetiredSavePhases.mark("read previous primary")\n        if let prior {\n            // A file that still matches'),
+    ("            if valid {\n                try prior.write",
+     '            RetiredSavePhases.mark("validate previous primary")\n            if valid {\n                try prior.write'),
+    ("        try data.write(to: current, options: .atomic)\n        session.id = career.id\n",
+     '        RetiredSavePhases.mark("backup write")\n        try data.write(to: current, options: .atomic)\n'
+     '        RetiredSavePhases.mark("primary write")\n        session.id = career.id\n'),
+    ("        session.history = history\n        if let values = try? current.resourceValues",
+     '        session.history = history\n        RetiredSavePhases.mark("cache new primary signature")\n'
+     '        if let values = try? current.resourceValues'),
+    ("            writeSummary(ShelfOverview(career), for: career, size: data.count, modified: date)\n        }",
+     '            writeSummary(ShelfOverview(career), for: career, size: data.count, modified: date)\n'
+     '        }\n        RetiredSavePhases.mark("shelf summary")'),
+])
+
+patch(driver, [(
+    'case "compare":\n',
+    '''case "profile-retired-saves":
+    precondition(arguments.count == 4)
+    try RetiredSavePhases.run(control: folder(arguments[2]), packed: folder(arguments[3]), id: id)
+
+case "compare":
+''',
+)])

@@ -1,4 +1,4 @@
-name: Verify packed retired profiles in complete careers
+name: Locate the mature career autosave cost
 on:
   workflow_dispatch:
 permissions:
@@ -6,31 +6,24 @@ permissions:
 env:
   BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
   DRIVER: 79524f0e428d26563b3cc1813ca01d1fbce23906
-  LEGACY: fae0a3ceb2d923793142190c66266407b089243a
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
   SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
-  compare:
+  profile:
     runs-on: macos-26
-    timeout-minutes: 110
-    strategy:
-      fail-fast: false
-      matrix:
-        age: [2, 30]
-    env:
-      AGE: ${{ matrix.age }}
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@v4
-      - name: Compare whole-career cold opens, autosaves and backup recovery
+      - name: Alternate the exact whole-career save paths and collect CPU and wall phases
         shell: bash
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
           git fetch --no-tags --depth=1 origin "$BASE" "$DRIVER"
           git diff --exit-code "$BASE" HEAD -- App Sources Tests UITests
-          report="$RUNNER_TEMP/retired-career-report"
+          report="$RUNNER_TEMP/retired-autosave-report"
           mkdir "$report"
-          scratch="$(mktemp -d "$RUNNER_TEMP/retired-career.XXXXXX")"
+          scratch="$(mktemp -d "$RUNNER_TEMP/retired-autosave.XXXXXX")"
           trap 'rm -rf -- "$scratch"' EXIT
           git archive "$BASE" Sources/PersonnelCore | tar -x -C "$scratch"
           study="$GITHUB_WORKSPACE/Tools/Experiments/RetiredProfiles"
@@ -40,74 +33,22 @@ jobs:
             -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
             "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" "$study/"*.swift -o "$scratch/probe"
           "$scratch/probe" prepare "$scratch" 2
-          if [[ "$AGE" == 30 ]]; then "$scratch/probe" prepare "$scratch" 30 2; fi
+          "$scratch/probe" prepare "$scratch" 30 2
           id=00000000-0000-4000-8000-000000000444
-          original="$scratch/$AGE/$id.career"
-          test "$(plutil -extract version raw "$original")" = 8
-          shasum -a 256 "$original" | cut -d ' ' -f 1 > "$report/source.sha256"
-          mkdir "$scratch/migrated"
-          cp "$original" "$scratch/migrated/$id.career"
-          SUNDAY_PACKED_RETIREES=1 "$scratch/probe" migrate-retired-profiles "$scratch/migrated" > "$report/migration.json"
-          test "$(plutil -extract version raw "$scratch/migrated/$id.career")" = 9001
-          for pair in 1 2 3 4 5 6; do
-            order=(control packed)
-            if (( pair % 2 == 0 )); then order=(packed control); fi
-            for arm in "${order[@]}"; do
-              target="$scratch/$arm-$pair"
-              mkdir "$target"
-              if [[ "$arm" == control ]]; then
-                cp "$original" "$target/$id.career"
-              else
-                cp "$scratch/migrated/$id.career" "$target/$id.career"
-              fi
-              "$scratch/probe" measure-retired-career "$arm" "$target" > "$report/$arm-$pair.json"
-            done
-            "$scratch/probe" compare "$scratch/control-$pair" "$scratch/packed-$pair"
-            if (( pair > 1 )); then
-              "$scratch/probe" compare "$scratch/control-1" "$scratch/control-$pair"
-              rm -rf -- "$scratch/control-$pair" "$scratch/packed-$pair"
-            fi
-          done
-          "$scratch/probe" verify-retired-career "$scratch/control-1" "$scratch/packed-1" > "$report/verification.json"
-          if [[ "$AGE" == 2 ]]; then
-            "$scratch/probe" verify-profile-rollover "$scratch/control-1" "$scratch/packed-1" > "$report/rollover.json"
-          fi
-          test "$(shasum -a 256 "$original" | cut -d ' ' -f 1)" = "$(cat "$report/source.sha256")"
-          python3 -B "$study/report.py" "$report" "$AGE" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
+          source="$scratch/30/$id.career"
+          test "$(plutil -extract version raw "$source")" = 8
+          shasum -a 256 "$source" | cut -d ' ' -f 1 > "$report/source.sha256"
+          mkdir "$scratch/control" "$scratch/packed"
+          cp "$source" "$scratch/control/$id.career"
+          cp "$source" "$scratch/packed/$id.career"
+          SUNDAY_PACKED_RETIREES=1 "$scratch/probe" migrate-retired-profiles "$scratch/packed" > "$report/migration.json"
+          "$scratch/probe" profile-retired-saves "$scratch/control" "$scratch/packed" > "$report/phases.json"
+          "$scratch/probe" verify-retired-career "$scratch/control" "$scratch/packed" > "$report/verification.json"
+          test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = "$(cat "$report/source.sha256")"
+          python3 -B "$study/save-report.py" "$report/phases.json" | tee "$report/summary.md" "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: packed-retired-career-${{ matrix.age }}
-          path: ${{ runner.temp }}/retired-career-report
+          name: packed-retired-save-phases
+          path: ${{ runner.temp }}/retired-autosave-report
           retention-days: 7
           if-no-files-found: error
-
-  compatibility:
-    runs-on: macos-26
-    timeout-minutes: 55
-    steps:
-      - uses: actions/checkout@v4
-      - name: Exercise the actual legacy save and existing recovery and pressure checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          git fetch --no-tags --depth=1 origin "$BASE" "$DRIVER" "$LEGACY"
-          git diff --exit-code "$BASE" HEAD -- App Sources Tests UITests
-          scratch="$(mktemp -d "$RUNNER_TEMP/retired-compat.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          mkdir "$scratch/current" "$scratch/historic"
-          git archive "$BASE" | tar -x -C "$scratch/current"
-          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$scratch/historic"
-          league="$scratch/current/Sources/PersonnelCore/League"
-          study="$GITHUB_WORKSPACE/Tools/Experiments/RetiredProfiles"
-          git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
-          python3 -B "$study/instrument.py" "$league" "$scratch/main.swift"
-          cp "$study/RetiredProfiles.swift" "$study/RetiredProfileStorage.swift" "$league/"
-          git diff --exit-code "$BASE" HEAD -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          swiftc -O "$scratch/historic/Sources/PersonnelCore/"{Football,League}/*.swift \
-            Compatibility/LegacyWriter/main.swift -o "$scratch/legacy-writer"
-          "$scratch/legacy-writer" "$scratch/legacy-career"
-          SUNDAY_LEGACY_SAVE="$scratch/legacy-career" SUNDAY_PACKED_RETIREES=1 \
-            swift test -c release --package-path "$scratch/current" --scratch-path "$scratch/build" \
-            --filter 'CompatibilityTests|CareerTests.testSaveResumeAndRecovery|CareerTests.testSameSizeCorruptionCannotReplaceTheLastGoodBackup|TacklePressureReferenceTests|UnblockedRushReferenceTests'
