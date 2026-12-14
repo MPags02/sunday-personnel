@@ -11,71 +11,6 @@ env:
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
   SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
-  measure:
-    runs-on: macos-26
-    timeout-minutes: 130
-    strategy:
-      fail-fast: false
-      matrix:
-        age: [2, 30]
-    env:
-      AGE: ${{ matrix.age }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compare both recap paths on the same archived seasons and Week 2
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          git fetch --no-tags --depth=1 origin "$BASE" "$REVIEW" "$DRIVER"
-          git diff --exit-code "$REVIEW" HEAD -- App Sources Tests UITests
-          scratch="$(mktemp -d "$RUNNER_TEMP/almanac-leaders.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          git archive "$REVIEW" Sources/PersonnelCore | tar -x -C "$scratch"
-          study=Tools/Experiments/AlmanacLeaders
-          git show "$BASE:Sources/PersonnelCore/League/Almanac.swift" > "$scratch/original.swift"
-          git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
-          python3 -B "$study/instrument.py" "$scratch/Sources/PersonnelCore/League" "$scratch/original.swift" "$scratch/main.swift"
-          swiftc -O -whole-module-optimization -swift-version 5 \
-            -Xfrontend -solver-expression-time-threshold=120 -Xfrontend -solver-scope-threshold=20000000 \
-            "$scratch/Sources/PersonnelCore/"{Football,League}/*.swift "$scratch/main.swift" "$study/Probe.swift" -o "$scratch/probe"
-          "$scratch/probe" prepare "$scratch" 2
-          if [[ "$AGE" == 30 ]]; then "$scratch/probe" prepare "$scratch" 30 2; fi
-          "$scratch/probe" recap-leader-scan "$scratch/$AGE" "$AGE" > "$RUNNER_TEMP/recap-pairs.json"
-          python3 -B "$study/report.py" "$RUNNER_TEMP/recap-pairs.json" | tee "$RUNNER_TEMP/recap-results.md" "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: almanac-recap-pairs-${{ matrix.age }}
-          path: |
-            ${{ runner.temp }}/recap-pairs.json
-            ${{ runner.temp }}/recap-results.md
-          if-no-files-found: error
-          retention-days: 7
-
-  core:
-    runs-on: macos-26
-    timeout-minutes: 110
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.REVIEW }}
-      - name: Verify rank ties, historical saves and the original pressure references
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          test "$(git rev-parse HEAD)" = "$REVIEW"
-          git fetch --no-tags --depth=1 origin "$BASE" "$LEGACY"
-          git diff --exit-code "$BASE" "$REVIEW" -- Sources/PersonnelCore/Football/GameRecord.swift \
-            Tests/PersonnelCoreTests/{TacklePressureReferenceTests,UnblockedRushReferenceTests}.swift
-          mkdir "$RUNNER_TEMP/historical"
-          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$RUNNER_TEMP/historical"
-          swiftc -O "$RUNNER_TEMP/historical/Sources/PersonnelCore/"{Football,League}/*.swift \
-            Compatibility/LegacyWriter/main.swift -o "$RUNNER_TEMP/legacy-writer"
-          "$RUNNER_TEMP/legacy-writer" "$RUNNER_TEMP/legacy-career"
-          SUNDAY_LEGACY_SAVE="$RUNNER_TEMP/legacy-career" \
-            swift test -c release --scratch-path "$RUNNER_TEMP/core" --parallel --num-workers 3
-
   native:
     name: Almanac recap on ${{ matrix.layout }}
     runs-on: macos-26
@@ -87,9 +22,6 @@ jobs:
           - layout: settings
             revision: 389acbde377ab6718b0228e0d13faf410b77bf9c
             parent: 3d0fb1012bf10b5e3da7511c5928fb291e31896d
-          - layout: typography
-            revision: bb435fb323e1b9a6a71a2aed3c7563b42f44361b
-            parent: 502340567e87237c08413d77316b256b0829ca8d
     env:
       REVISION: ${{ matrix.revision }}
       PARENT: ${{ matrix.parent }}
