@@ -173,6 +173,42 @@ final class HonorRollTests: XCTestCase {
         }
     }
 
+    func testRecapLeadersUseLeagueTotalsAndTheLastRecordedClub() throws {
+        var game = Career(seed: 404)
+        let season = game.year - 1
+
+        func rushing(yards: Int, snaps: Int) -> PlayerLine {
+            var line = PlayerLine()
+            line.snaps = snaps
+            line.rushes = 25
+            line.rushYards = yards
+            return line
+        }
+
+        game.playerHistory = [
+            900_001: [PlayerSeason(year: season, club: 0, line: rushing(yards: 900, snaps: 80), name: "Traded leader", position: .rb,
+                                 splits: [0: rushing(yards: 500, snaps: 40), 1: rushing(yards: 400, snaps: 40)])],
+            900_002: [PlayerSeason(year: season, club: 0, line: rushing(yards: 800, snaps: 60), name: "Lower volume", position: .rb)],
+            900_003: [PlayerSeason(year: season, club: 0, line: rushing(yards: 800, snaps: 70), name: "Higher volume", position: .rb)],
+            900_004: [PlayerSeason(year: season, club: 0, line: rushing(yards: 800, snaps: 70), name: "Later player ID", position: .rb)]
+        ]
+
+        let firstClub = game.clubStatLeaders(club: 0, year: season)
+        XCTAssertEqual(firstClub.map(\.column), [.rushYards])
+        let first = try XCTUnwrap(firstClub.first)
+        XCTAssertEqual(first.row.id, 900_003)
+        XCTAssertEqual(first.rank, 2)
+
+        let secondClub = game.clubStatLeaders(club: 1, year: season)
+        XCTAssertEqual(secondClub.map(\.column), [.rushYards])
+        let second = try XCTUnwrap(secondClub.first)
+        XCTAssertEqual(second.row.id, 900_001)
+        XCTAssertEqual(second.row.clubs, [0, 1])
+        XCTAssertEqual(second.row.line.rushYards, 900)
+        XCTAssertEqual(second.rank, 1)
+        XCTAssertTrue(game.clubStatLeaders(club: 2, year: season).isEmpty)
+    }
+
     func testAllProTeamsFillEverySpotWithQualifiedStarters() throws {
         let game = try league()
         let season = try XCTUnwrap(game.history.last?.year)

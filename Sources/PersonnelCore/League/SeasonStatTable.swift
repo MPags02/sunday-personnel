@@ -429,8 +429,8 @@ public extension Career {
         return Self.statTable(group, rows: snapshot.rows, games: snapshot.games)
     }
 
-    private func seasonStatsSnapshot(_ season: Int?, club: Int?, group: StatGroup? = nil,
-                                     checkingCancellation: () throws -> Void)
+    internal func seasonStatsSnapshot(_ season: Int?, club: Int?, group: StatGroup? = nil,
+                                      checkingCancellation: () throws -> Void)
         rethrows -> (rows: [SeasonStatRow], games: Int) {
         try checkingCancellation()
         let people = currentPersonnel()
@@ -487,7 +487,7 @@ public extension Career {
         return (rows, regularSeasonGamesOnFile(season, archived: recordedYears))
     }
 
-    private static func statTable(_ group: StatGroup, rows: [SeasonStatRow], games: Int) -> SeasonStatTable {
+    internal static func statTable(_ group: StatGroup, rows: [SeasonStatRow], games: Int) -> SeasonStatTable {
         let qualifier = group.qualifyingVolumePerGame.flatMap { rule -> (column: StatColumn, minimum: Int)? in
             guard games > 0 else { return nil }
             return (rule.column, Int((rule.perGame * Double(games)).rounded(.up)))
