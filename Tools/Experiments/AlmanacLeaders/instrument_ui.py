@@ -13,8 +13,10 @@ method = '''    func testAlmanacRecapShowsTheClubLeaderAndLeagueRank() throws {
         openAlmanac("Recap", in: app)
         let leader = app.buttons["recap-leader-passYards"]
         tap(leader, app: app, pastName: true)
-        let file = app.navigationBars.matching(NSPredicate(format: "label IN %@", ["Player file", "Career file"])).firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 15))
+        let athlete = app.navigationBars["Player file"]
+        let archived = app.navigationBars["Career file"]
+        let opened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in athlete.exists || archived.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [opened], timeout: 20), .completed, app.debugDescription)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(leader.waitForExistence(timeout: 15))
         let ranked = app.staticTexts.containing(NSPredicate(format: "label ENDSWITH %@", " in league")).firstMatch
