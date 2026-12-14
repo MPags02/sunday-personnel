@@ -83,10 +83,14 @@ public extension Career {
             (.receiving, [(.receivingYards, "Rec yds")]),
             (.defense, [(.sacks, "Sacks"), (.defensiveInterceptions, "Int")])
         ]
+        let snapshot = try seasonStatsSnapshot(season, club: nil, checkingCancellation: checkingCancellation)
         var leaders: [ClubStatLeader] = []
         for (group, columns) in wanted {
-            let table = try seasonStatTable(group, season: season, checkingCancellation: checkingCancellation)
+            try checkingCancellation()
+            let rows = snapshot.rows.filter { group.includes($0.line) }
+            let table = Self.statTable(group, rows: rows, games: snapshot.games)
             for (column, title) in columns {
+                try checkingCancellation()
                 let ranked = table.sorted(by: column, ascending: false)
                 guard let index = ranked.firstIndex(where: { $0.clubs.last == club }),
                       (column.value(ranked[index].line) ?? 0) > 0 else { continue }
