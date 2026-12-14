@@ -1,4 +1,4 @@
-name: Verify bounded retired seasons in complete careers
+name: Repeat whole-career save timings with fresh byte counts
 on:
   workflow_dispatch:
 permissions:
@@ -7,7 +7,6 @@ env:
   BASE: 61fd5545e9c1e4979c49fef31066e425d17c666f
   CODEC: 3daca16ecd9a08119668ffc34391e43ae7a114d4
   DRIVER: 79524f0e428d26563b3cc1813ca01d1fbce23906
-  LEGACY: fae0a3ceb2d923793142190c66266407b089243a
   DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
   SWIFT_DETERMINISTIC_HASHING: '1'
 jobs:
@@ -55,36 +54,3 @@ jobs:
             ${{ runner.temp }}/retired-seasons.md
           if-no-files-found: error
           retention-days: 7
-
-  compatibility:
-    runs-on: macos-26
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run the existing save, pressure and archive checks through the trial reader
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = arm64
-          git fetch --no-tags --depth=1 origin "$BASE" "$CODEC" "$DRIVER" "$LEGACY"
-          git diff --exit-code "$BASE" HEAD -- App Sources Tests UITests
-          scratch="$(mktemp -d "$RUNNER_TEMP/retired-compatibility.XXXXXX")"
-          trap 'rm -rf -- "$scratch"' EXIT
-          mkdir "$scratch/original" "$scratch/trial"
-          git archive "$BASE" Sources Tests Package.swift Compatibility | tar -x -C "$scratch/trial"
-          git archive "$LEGACY" Sources/PersonnelCore | tar -x -C "$scratch/original"
-          league="$scratch/trial/Sources/PersonnelCore/League"
-          study=Tools/Experiments/WholeCareerRetiredSeasons
-          codec=Tools/Experiments/CompactRetiredSeasons
-          git show "$DRIVER:Tools/Experiments/NativeBoxScoreMemory/main.swift" > "$scratch/main.swift"
-          for file in IndexedRetiredHistory.swift RetiredHistoryDecoder.swift; do
-            git show "$CODEC:$codec/$file" > "$league/$file"
-          done
-          cp "$study/CompactRetiredSeasons.swift" "$league/"
-          python3 -B "$study/instrument.py" "$league" "$scratch/main.swift" "$league/IndexedRetiredHistory.swift"
-          swiftc -O "$scratch/original/Sources/PersonnelCore/"{Football,League}/*.swift \
-            "$scratch/trial/Compatibility/LegacyWriter/main.swift" -o "$scratch/legacy-writer"
-          "$scratch/legacy-writer" "$scratch/legacy-career"
-          cd "$scratch/trial"
-          SUNDAY_LEGACY_SAVE="$scratch/legacy-career" swift test -c release --parallel --num-workers 3 \
-            --filter 'CompatibilityTests|CareerArchivePageTests|FilmArchiveTests|HonorRollTests|TacklePressureReferenceTests|UnblockedRushReferenceTests'

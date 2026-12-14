@@ -29,6 +29,7 @@ private struct CareerRetiredSample: Encodable {
     let priorBytes, firstControlBytes, firstTrialBytes, rolloverControlBytes, rolloverTrialBytes: Int
     let firstControlSeconds, firstTrialSeconds, rolloverControlSeconds, rolloverTrialSeconds: Double
     let openControlSeconds, openTrialSeconds, readsControlSeconds, readsTrialSeconds: [Double]
+    let firstWeekControlSeconds, firstWeekTrialSeconds: Double
     let warmControlSeconds, warmTrialSeconds: [Double]
     let validatedRecoveryCases: Int
 }
@@ -99,9 +100,9 @@ enum WholeCareerRetiredSeasonProbe {
         let warmControlPage = try RetiredSection.read(baselineFile).dynasty.retiredHistory
         let warmTrialPage = try RetiredSection.read(trialFile).dynasty.retiredHistory
         precondition(warmTrialPage == firstSection.dynasty.retiredHistory)
-        var warmControl = [measuredControl], warmTrial = [measuredTrial]
-        for iteration in 0..<3 {
-            let order = iteration.isMultiple(of: 2) ? [true, false] : [false, true]
+        var warmControl: [Double] = [], warmTrial: [Double] = []
+        for block in 0..<8 {
+            let order = block.isMultiple(of: 2) ? [false, true, true, false] : [true, false, false, true]
             for packed in order {
                 if packed {
                     warmTrial.append(try save(liveTrial, disk: trialDisk, compact: true))
@@ -141,6 +142,7 @@ enum WholeCareerRetiredSeasonProbe {
                                        rolloverControlSeconds: rolledControl, rolloverTrialSeconds: rolledTrial,
                                        openControlSeconds: openControl, openTrialSeconds: openTrial,
                                        readsControlSeconds: readControlTimes, readsTrialSeconds: readTrialTimes,
+                                       firstWeekControlSeconds: measuredControl, firstWeekTrialSeconds: measuredTrial,
                                        warmControlSeconds: warmControl, warmTrialSeconds: warmTrial, validatedRecoveryCases: 2))
     }
 
@@ -247,7 +249,14 @@ enum WholeCareerRetiredSeasonProbe {
     }
 
     private static func digest(_ path: URL) throws -> SHA256.Digest { SHA256.hash(data: try Data(contentsOf: path)) }
-    private static func bytes(_ path: URL) throws -> Int { try path.resourceValues(forKeys: [.fileSizeKey]).fileSize! }
+    private static func bytes(_ path: URL) throws -> Int {
+        // The same URL instance can cache its resource values across an atomic replacement.
+        let fresh = try FileHandle(forReadingFrom: path)
+        defer { try? fresh.close() }
+        let length = try fresh.seekToEnd()
+        guard length > 0, let signedLength = Int(exactly: length) else { throw CocoaError(.fileReadCorruptFile) }
+        return signedLength
+    }
     private static func object(_ data: Data) throws -> [String: Any] {
         try PropertyListSerialization.propertyList(from: data, format: nil) as! [String: Any]
     }

@@ -1,4 +1,5 @@
 import json
+import random
 from pathlib import Path
 from statistics import median
 import sys
@@ -19,13 +20,18 @@ for label, prefix in [("Initial", "first"), ("After rollover", "rollover")]:
     print(f"| {label} | {a:,} bytes | {b:,} bytes | {b-a:+,} bytes |")
 print("\n| Workload | V8 median | Mixed median | Median pair change | Mixed faster |")
 print("| --- | ---: | ---: | ---: | ---: |")
-for label, prefix, count in [("Cold open", "open", 12), ("24 player histories", "reads", 12), ("Warm save", "warm", 4)]:
+for label, prefix, count in [("Cold open", "open", 12), ("24 player histories", "reads", 12), ("Warm save", "warm", 16)]:
     a, b = result[f"{prefix}ControlSeconds"], result[f"{prefix}TrialSeconds"]
     assert len(a) == len(b) == count
     differences = [1000 * (new-old) for old, new in zip(a, b, strict=True)]
     print(f"| {label} | {1000*median(a):,.2f} ms | {1000*median(b):,.2f} ms | "
           f"{median(differences):+,.2f} ms | {sum(delta < 0 for delta in differences)}/{count} |")
 print()
-for label, prefix in [("Initial unprimed write", "first"), ("Season rollover save", "rollover")]:
+warm_deltas = [1000 * (new-old) for old, new in zip(result["warmControlSeconds"], result["warmTrialSeconds"], strict=True)]
+blocks = [warm_deltas[i:i + 2] for i in range(0, len(warm_deltas), 2)]
+rng = random.Random(444)
+boots = sorted(median(value for block in rng.choices(blocks, k=len(blocks)) for value in block) for _ in range(10_000))
+print(f"The warm-save interval over eight alternating blocks was [{boots[250]:+,.2f}, {boots[9750]:+,.2f}] ms.\n")
+for label, prefix in [("Initial unprimed write", "first"), ("Week 2 scheduled save", "firstWeek"), ("Season rollover save", "rollover")]:
     a, b = result[f"{prefix}ControlSeconds"], result[f"{prefix}TrialSeconds"]
     print(f"- {label} was {a:.3f} s in V8 and {b:.3f} s in the mixed layout (one matched pair).")
